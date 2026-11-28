@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { User, Project, Task, UserRole, ReportSummary, PieChartSlice, SystemSetting, MemberWorkload } from './types';
 import { Navbar } from './components/Navbar';
-import { Sidebar, NavTab } from './components/Sidebar';
+import { Sidebar, NavTab, getNavLabel } from './components/Sidebar';
 import { LoginView } from './views/LoginView';
 import { AdminDashboardView } from './views/AdminDashboardView';
 import { ManagerDashboardView } from './views/ManagerDashboardView';
@@ -25,6 +25,12 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [sessionToken, setSessionToken] = useState<string | null>(() => localStorage.getItem('opmt_session_token'));
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // Each page opens scrolled to the top
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [activeTab]);
   const [loading, setLoading] = useState(true);
   const [successToast, setSuccessToast] = useState<string>('');
 
@@ -55,9 +61,9 @@ export default function App() {
     totalTeamMembers: 0,
   });
   const [pieData, setPieData] = useState<PieChartSlice[]>([
-    { name: 'Completed', value: 0, color: '#10B981' },
-    { name: 'In Progress', value: 0, color: '#3B82F6' },
-    { name: 'Pending', value: 0, color: '#F59E0B' },
+    { name: 'Completed', value: 0, color: '#17B26A' },
+    { name: 'In Progress', value: 0, color: '#2E90FA' },
+    { name: 'Pending', value: 0, color: '#F79009' },
   ]);
 
   // Modals state
@@ -205,7 +211,7 @@ export default function App() {
     setSessionToken(data.sessionToken);
     setCurrentUser(data.user);
     setActiveTab('dashboard');
-    showSuccess(`Welcome back, ${data.user.name}! Authenticated as ${data.user.role}.`);
+    showSuccess(`Welcome back, ${data.user.name}.`);
   };
 
   // REGISTER HANDLER
@@ -225,7 +231,7 @@ export default function App() {
     setSessionToken(data.sessionToken);
     setCurrentUser(data.user);
     setActiveTab('dashboard');
-    showSuccess(`Account created successfully! Welcome, ${data.user.name} (${data.user.role}).`);
+    showSuccess(`Your account has been created. Welcome, ${data.user.name}.`);
   };
 
   // LOGOUT HANDLER
@@ -281,8 +287,8 @@ export default function App() {
   const handleDeleteUser = (user: User) => {
     setDeleteModalConfig({
       isOpen: true,
-      title: `Delete User: ${user.name}`,
-      message: `Are you sure you want to permanently delete user "${user.name}" (${user.email})? This action will remove the record from the MySQL database.`,
+      title: "Delete user",
+      message: `Are you sure you want to delete ${user.name} (${user.email})? This can't be undone.`,
       onConfirm: async () => {
         const res = await authFetch(`/api/users/${user.id}`, { method: 'DELETE' });
         const data = await res.json();
@@ -314,8 +320,8 @@ export default function App() {
   const handleDeleteProject = (project: Project) => {
     setDeleteModalConfig({
       isOpen: true,
-      title: `Delete Project: ${project.title}`,
-      message: `Are you sure you want to delete "${project.title}"? This will delete the project record and cascade delete all associated tasks.`,
+      title: "Delete project",
+      message: `Are you sure you want to delete "${project.title}"? All of its tasks will also be deleted. This can't be undone.`,
       onConfirm: async () => {
         const res = await authFetch(`/api/projects/${project.id}`, { method: 'DELETE' });
         const data = await res.json();
@@ -341,14 +347,14 @@ export default function App() {
     if (!res.ok) throw new Error(data.error || 'Failed to save task.');
 
     await loadData();
-    showSuccess(isEdit ? `Task "${taskData.title}" updated.` : `Task "${taskData.title}" created & assigned.`);
+    showSuccess(isEdit ? `Task "${taskData.title}" updated.` : `Task "${taskData.title}" created.`);
   };
 
   const handleDeleteTask = (task: Task) => {
     setDeleteModalConfig({
       isOpen: true,
-      title: `Delete Task: ${task.title}`,
-      message: `Are you sure you want to delete task "${task.title}"?`,
+      title: "Delete task",
+      message: `Are you sure you want to delete "${task.title}"? This can't be undone.`,
       onConfirm: async () => {
         const res = await authFetch(`/api/tasks/${task.id}`, { method: 'DELETE' });
         const data = await res.json();
@@ -370,7 +376,7 @@ export default function App() {
     if (!res.ok) throw new Error(data.error || 'Failed to update task status.');
 
     await loadData();
-    showSuccess(`Task status changed to "${newStatus}". Dynamic progress percentage updated!`);
+    showSuccess(`Task moved to "${newStatus}".`);
   };
 
   // PROFILE UPDATE
@@ -385,7 +391,7 @@ export default function App() {
 
     setCurrentUser(data.user);
     await loadData();
-    showSuccess('Profile changes saved successfully.');
+    showSuccess('Profile updated.');
   };
 
   // SYSTEM SETTINGS UPDATE
@@ -399,13 +405,14 @@ export default function App() {
     if (!res.ok) throw new Error(data.error || 'Failed to update settings.');
 
     setSettings(data.settings);
-    showSuccess('System settings persisted successfully.');
+    showSuccess('Settings saved.');
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white text-xs font-semibold">
-        Connecting to Online Project Management Tool Engine...
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center gap-3 text-sm text-slate-500">
+        <span className="h-8 w-8 rounded-full border-[3px] border-slate-200 border-t-indigo-600 animate-spin" />
+        Loading workspace…
       </div>
     );
   }
@@ -420,34 +427,38 @@ export default function App() {
   const teamMembers = users.filter((u) => u.role === 'TEAM_MEMBER');
 
   return (
-    <div className="min-h-screen bg-white flex flex-col font-sans text-slate-800 antialiased selection:bg-indigo-600 selection:text-white transition-colors duration-150">
-      {/* Top Navigation Bar */}
-      <Navbar
+    <div className="min-h-screen bg-white flex font-sans text-slate-800 antialiased">
+      {/* Role-Specific Sidebar */}
+      <Sidebar
         currentUser={currentUser}
-        tasksCount={tasks.length}
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
         onLogout={handleLogout}
-        onOpenActivities={() => setActiveTab('activity')}
-        onNavigateToTasks={(subTab) => {
-          setTaskManagementSubTab(subTab || 'overview');
-          setActiveTab('tasks');
-        }}
-        onCreateTaskQuick={() => {
-          setSelectedTaskForEdit(null);
-          setTaskModalOpen(true);
-        }}
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
       />
 
-      <div className="flex flex-1">
-        {/* Role-Specific Sidebar */}
-        <Sidebar
-          role={currentUser.role}
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Bar */}
+        <Navbar
+          currentUser={currentUser}
+          pageTitle={getNavLabel(currentUser.role, activeTab)}
+          tasksCount={tasks.length}
           onLogout={handleLogout}
+          onOpenActivities={() => setActiveTab('activity')}
+          onOpenMobileNav={() => setMobileNavOpen(true)}
+          onNavigateToTasks={(subTab) => {
+            setTaskManagementSubTab(subTab || 'overview');
+            setActiveTab('tasks');
+          }}
+          onCreateTaskQuick={() => {
+            setSelectedTaskForEdit(null);
+            setTaskModalOpen(true);
+          }}
         />
 
         {/* Main Workspace Content Area */}
-        <main className="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full">
+        <main className="w-full max-w-7xl flex-1 mx-auto px-4 py-8 md:px-8">
           {/* 1. Reports View */}
           {activeTab === 'reports' && (
             <ReportsView
@@ -474,8 +485,14 @@ export default function App() {
             <SettingsView
               currentUser={currentUser}
               onLogout={handleLogout}
-              onUpdatePassword={async (_curr, next) => {
-                await handleUpdateProfile(currentUser.name, currentUser.email, next);
+              onUpdatePassword={async (current, next) => {
+                const res = await authFetch('/api/profile', {
+                  method: 'PUT',
+                  body: JSON.stringify({ password: next, current_password: current }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to update password.');
+                showSuccess('Password updated.');
               }}
             />
           )}

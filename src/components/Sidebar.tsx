@@ -1,5 +1,5 @@
 import React from 'react';
-import { UserRole } from '../types';
+import { User as UserRecord, UserRole } from '../types';
 import {
   LayoutDashboard,
   Users,
@@ -8,11 +8,11 @@ import {
   BarChart3,
   Settings,
   User,
-  Shield,
-  Briefcase,
   Activity as ActivityIcon,
   LogOut,
-} from 'lucide-react';
+  Layers,
+  X,
+} from './icons';
 
 export type NavTab =
   | 'dashboard'
@@ -26,135 +26,252 @@ export type NavTab =
   | 'profile'
   | 'activity';
 
+interface NavItem {
+  id: NavTab;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+}
+
+interface NavSection {
+  title?: string;
+  items: NavItem[];
+}
+
+export const getNavSections = (role: UserRole): NavSection[] => {
+  switch (role) {
+    case 'ADMIN':
+      return [
+        {
+          items: [
+            { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+            { id: 'projects', label: 'Projects', icon: FolderKanban },
+            { id: 'tasks', label: 'Tasks', icon: CheckSquare },
+            { id: 'allocations', label: 'Workload', icon: Layers },
+            { id: 'reports', label: 'Reports', icon: BarChart3 },
+            { id: 'activity', label: 'Activity', icon: ActivityIcon },
+          ],
+        },
+        {
+          title: 'Administration',
+          items: [
+            { id: 'users', label: 'Users', icon: Users },
+            { id: 'settings', label: 'Settings', icon: Settings },
+            { id: 'profile', label: 'My profile', icon: User },
+          ],
+        },
+      ];
+    case 'PROJECT_MANAGER':
+      return [
+        {
+          items: [
+            { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+            { id: 'projects', label: 'My projects', icon: FolderKanban },
+            { id: 'tasks', label: 'Tasks', icon: CheckSquare },
+            { id: 'team', label: 'Team', icon: Users },
+            { id: 'allocations', label: 'Workload', icon: Layers },
+            { id: 'reports', label: 'Reports', icon: BarChart3 },
+            { id: 'activity', label: 'Activity', icon: ActivityIcon },
+          ],
+        },
+        {
+          title: 'Account',
+          items: [
+            { id: 'settings', label: 'Settings', icon: Settings },
+            { id: 'profile', label: 'My profile', icon: User },
+          ],
+        },
+      ];
+    case 'TEAM_MEMBER':
+    default:
+      return [
+        {
+          items: [
+            { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+            { id: 'tasks', label: 'My tasks', icon: CheckSquare },
+            { id: 'projects', label: 'My projects', icon: FolderKanban },
+            { id: 'allocations', label: 'Workload', icon: Layers },
+            { id: 'activity', label: 'Activity', icon: ActivityIcon },
+          ],
+        },
+        {
+          title: 'Account',
+          items: [
+            { id: 'settings', label: 'Settings', icon: Settings },
+            { id: 'profile', label: 'My profile', icon: User },
+          ],
+        },
+      ];
+  }
+};
+
+export const getNavLabel = (role: UserRole, tab: NavTab): string => {
+  for (const section of getNavSections(role)) {
+    const item = section.items.find((i) => i.id === tab);
+    if (item) return item.label;
+  }
+  return 'Dashboard';
+};
+
+export const ROLE_LABEL: Record<UserRole, string> = {
+  ADMIN: 'Administrator',
+  PROJECT_MANAGER: 'Project manager',
+  TEAM_MEMBER: 'Team member',
+};
+
+export const initialsOf = (name: string) =>
+  name
+    .replace(/\(.*?\)/g, '')
+    .trim()
+    .split(/\s+/)
+    .filter((w) => !/^(dr|mr|ms|mrs)\.?$/i.test(w))
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+
+export const displayName = (name: string) => name.replace(/\s*\(.*?\)\s*/g, '').trim();
+
 interface SidebarProps {
-  role: UserRole;
+  currentUser: UserRecord;
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   onLogout: () => void;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  role,
+  currentUser,
   activeTab,
   onSelectTab,
   onLogout,
+  mobileOpen = false,
+  onCloseMobile,
 }) => {
-  interface NavItem {
-    id: NavTab;
-    label: string;
-    icon: React.ReactNode;
-  }
+  const sections = getNavSections(currentUser.role);
 
-  const getNavItems = (): NavItem[] => {
-    switch (role) {
-      case 'ADMIN':
-        return [
-          { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-          { id: 'users', label: 'User Management', icon: <Users className="w-4 h-4" /> },
-          { id: 'projects', label: 'Projects', icon: <FolderKanban className="w-4 h-4" /> },
-          { id: 'tasks', label: 'Task Management', icon: <CheckSquare className="w-4 h-4" /> },
-          { id: 'allocations', label: 'Work Allocation & %', icon: <Users className="w-4 h-4" /> },
-          { id: 'reports', label: 'Progress Reports', icon: <BarChart3 className="w-4 h-4" /> },
-          { id: 'activity', label: 'Activity Feed', icon: <ActivityIcon className="w-4 h-4" /> },
-          { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
-          { id: 'profile', label: 'My Profile', icon: <User className="w-4 h-4" /> },
-        ];
-      case 'PROJECT_MANAGER':
-        return [
-          { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-          { id: 'projects', label: 'My Projects', icon: <FolderKanban className="w-4 h-4" /> },
-          { id: 'tasks', label: 'Tasks Management', icon: <CheckSquare className="w-4 h-4" /> },
-          { id: 'allocations', label: 'Work Allocation & %', icon: <Users className="w-4 h-4" /> },
-          { id: 'team', label: 'Team Members', icon: <Users className="w-4 h-4" /> },
-          { id: 'reports', label: 'Progress Reports', icon: <BarChart3 className="w-4 h-4" /> },
-          { id: 'activity', label: 'Activity Feed', icon: <ActivityIcon className="w-4 h-4" /> },
-          { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
-          { id: 'profile', label: 'My Profile', icon: <User className="w-4 h-4" /> },
-        ];
-      case 'TEAM_MEMBER':
-      default:
-        return [
-          { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-          { id: 'tasks', label: 'My Assigned Tasks', icon: <CheckSquare className="w-4 h-4" /> },
-          { id: 'allocations', label: 'Work Allocation & %', icon: <Users className="w-4 h-4" /> },
-          { id: 'projects', label: 'My Projects', icon: <FolderKanban className="w-4 h-4" /> },
-          { id: 'activity', label: 'Recent Activity', icon: <ActivityIcon className="w-4 h-4" /> },
-          { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
-          { id: 'profile', label: 'My Profile', icon: <User className="w-4 h-4" /> },
-        ];
-    }
+  // Close the mobile drawer with Escape
+  React.useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCloseMobile?.();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobileOpen, onCloseMobile]);
+
+  const select = (tab: NavTab) => {
+    onSelectTab(tab);
+    onCloseMobile?.();
   };
 
-  const navItems = getNavItems();
+  const content = (
+    <div className="flex h-full flex-col">
+      {/* Brand */}
+      <div className="flex h-[72px] shrink-0 items-center justify-between px-5">
+        <div className="flex items-center gap-2.5">
+          <div className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 shadow-xs">
+            <Layers className="h-[18px] w-[18px] text-white" />
+          </div>
+          <div className="leading-tight">
+            <div className="text-[15px] font-semibold text-slate-900">OPMT</div>
+            <div className="text-xs text-slate-500">Online Project Management</div>
+          </div>
+        </div>
+        {onCloseMobile && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="rounded-lg p-2 text-slate-400 hover:bg-slate-50 hover:text-slate-600 lg:hidden"
+            aria-label="Close navigation"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        )}
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 space-y-6 overflow-y-auto px-4 pt-2 pb-4">
+        {sections.map((section, idx) => (
+          <div key={idx}>
+            {section.title && (
+              <div className="mb-1.5 px-3 text-xs font-medium text-slate-500">{section.title}</div>
+            )}
+            <ul className="space-y-0.5">
+              {section.items.map((item) => {
+                const isActive = activeTab === item.id;
+                const Icon = item.icon;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => select(item.id)}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`group flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition-colors ${
+                        isActive
+                          ? 'bg-slate-50 text-slate-800'
+                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-800'
+                      }`}
+                    >
+                      <Icon
+                        className={`h-5 w-5 shrink-0 ${
+                          isActive ? 'text-slate-500' : 'text-slate-400 group-hover:text-slate-500'
+                        }`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      {/* Account */}
+      <div className="shrink-0 border-t border-slate-200 p-4">
+        <div className="flex items-center gap-3 rounded-lg p-2">
+          <button
+            type="button"
+            onClick={() => select('profile')}
+            className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          >
+            <div className="relative shrink-0">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-black/5 bg-indigo-50 text-sm font-semibold text-indigo-700">
+                {initialsOf(currentUser.name)}
+              </div>
+              <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-[1.5px] ring-white" />
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-slate-700">{displayName(currentUser.name)}</div>
+              <div className="truncate text-sm text-slate-500">{ROLE_LABEL[currentUser.role]}</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={onLogout}
+            title="Log out"
+            aria-label="Log out"
+            className="shrink-0 rounded-md p-2 text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-600"
+          >
+            <LogOut className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
-    <aside className="w-64 bg-white border-r border-slate-200/90 text-slate-600 flex flex-col justify-between shrink-0 min-h-[calc(100vh-4rem)]">
-      <div className="p-4 space-y-5">
-        {/* Active Role Workspace Card - Untitled UI Style */}
-        <div className="px-3.5 py-3 rounded-xl bg-slate-50/80 border border-slate-200/80 shadow-untitledui-xs">
-          <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-            Active Workspace
-          </div>
-          <div className="flex items-center gap-2 mt-1.5">
-            {role === 'ADMIN' && <Shield className="w-4 h-4 text-rose-500 shrink-0" />}
-            {role === 'PROJECT_MANAGER' && <Briefcase className="w-4 h-4 text-indigo-500 shrink-0" />}
-            {role === 'TEAM_MEMBER' && <User className="w-4 h-4 text-emerald-500 shrink-0" />}
-            <span className="text-xs font-semibold text-slate-900 tracking-tight">
-              {role === 'ADMIN'
-                ? 'Administrator Dashboard'
-                : role === 'PROJECT_MANAGER'
-                ? 'Project Manager Dashboard'
-                : 'Team Member Dashboard'}
-            </span>
-          </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
-            <span>Role-authorized session</span>
-          </div>
-        </div>
+    <>
+      {/* Desktop */}
+      <aside className="sticky top-0 hidden h-screen w-[280px] shrink-0 border-r border-slate-200 bg-white lg:block">
+        {content}
+      </aside>
 
-        <div>
-          <div className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-            Navigation
-          </div>
-          <nav className="space-y-1">
-            {navItems.map((item) => {
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => onSelectTab(item.id)}
-                  className={`w-full group flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-all ${
-                    isActive
-                      ? 'bg-indigo-50/90 text-indigo-700 font-semibold border border-indigo-200/70 shadow-untitledui-xs'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                  }`}
-                >
-                  <span
-                    className={`shrink-0 transition-colors ${
-                      isActive ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600'
-                    }`}
-                  >
-                    {item.icon}
-                  </span>
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+      {/* Mobile drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onCloseMobile} />
+          <aside className="relative h-full w-[296px] max-w-[85vw] bg-white shadow-xl">{content}</aside>
         </div>
-      </div>
-
-      {/* Bottom Session Logout - Untitled UI Style */}
-      <div className="p-4 border-t border-slate-200/90 bg-slate-50/40">
-        <button
-          onClick={onLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50/80 rounded-lg transition-colors border border-transparent hover:border-rose-200/60"
-        >
-          <LogOut className="w-4 h-4 text-slate-400 group-hover:text-rose-500" />
-          <span>Sign Out / Invalidate Session</span>
-        </button>
-      </div>
-    </aside>
+      )}
+    </>
   );
 };

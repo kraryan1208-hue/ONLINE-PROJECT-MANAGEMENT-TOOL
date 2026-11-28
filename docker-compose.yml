@@ -1,0 +1,34 @@
+# MySQL 8 database for the Online Project Management Tool.
+#   Start:  npm run db:up      (or: docker compose up -d)
+#   Stop:   npm run db:down
+#   Wipe:   npm run db:reset   (deletes all data; demo data is re-seeded on next server start)
+#
+# Tables are created and demo data is seeded by the Node server on first start (server/db.ts).
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: opmt-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-opmt_root_pw}
+      MYSQL_DATABASE: ${DB_NAME:-project_management}
+      MYSQL_USER: ${DB_USER:-opmt}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-opmt_password}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+    ports:
+      - "${DB_PORT:-3307}:3306"
+    volumes:
+      - opmt-mysql-data:/var/lib/mysql
+      - ./database/docker-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${DB_ROOT_PASSWORD:-opmt_root_pw}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  opmt-mysql-data:

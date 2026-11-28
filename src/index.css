@@ -1,112 +1,233 @@
 @import "tailwindcss";
 
+/*
+ * Untitled UI design tokens.
+ * Tailwind's palette names are re-pointed at the Untitled UI colour system so every
+ * existing utility class (slate-*, indigo-*, emerald-*, ...) renders in one coherent palette:
+ *   slate / gray     -> Untitled Gray
+ *   indigo           -> Untitled Brand (primary)
+ *   emerald / green  -> Untitled Success
+ *   amber / orange   -> Untitled Warning
+ *   rose / red       -> Untitled Error
+ *   blue             -> Untitled Blue (informational, e.g. "In progress")
+ */
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Gray */
+  --color-slate-25: #fcfcfd;
+  --color-slate-50: #f9fafb;
+  --color-slate-100: #f2f4f7;
+  --color-slate-200: #eaecf0;
+  --color-slate-300: #d0d5dd;
+  --color-slate-400: #98a2b3;
+  --color-slate-500: #667085;
+  --color-slate-600: #475467;
+  --color-slate-700: #344054;
+  --color-slate-800: #182230;
+  --color-slate-900: #101828;
+  --color-slate-950: #0c111d;
+
+  --color-gray-25: #fcfcfd;
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f2f4f7;
+  --color-gray-200: #eaecf0;
+  --color-gray-300: #d0d5dd;
+  --color-gray-400: #98a2b3;
+  --color-gray-500: #667085;
+  --color-gray-600: #475467;
+  --color-gray-700: #344054;
+  --color-gray-800: #182230;
+  --color-gray-900: #101828;
+  --color-gray-950: #0c111d;
+
+  /* Brand */
+  --color-indigo-25: #fcfaff;
+  --color-indigo-50: #f9f5ff;
+  --color-indigo-100: #f4ebff;
+  --color-indigo-200: #e9d7fe;
+  --color-indigo-300: #d6bbfb;
+  --color-indigo-400: #b692f6;
+  --color-indigo-500: #9e77ed;
+  --color-indigo-600: #7f56d9;
+  --color-indigo-700: #6941c6;
+  --color-indigo-800: #53389e;
+  --color-indigo-900: #42307d;
+  --color-indigo-950: #2c1c5f;
+
+  /* Success */
+  --color-emerald-25: #f6fef9;
+  --color-emerald-50: #ecfdf3;
+  --color-emerald-100: #dcfae6;
+  --color-emerald-200: #abefc6;
+  --color-emerald-300: #75e0a7;
+  --color-emerald-400: #47cd89;
+  --color-emerald-500: #17b26a;
+  --color-emerald-600: #079455;
+  --color-emerald-700: #067647;
+  --color-emerald-800: #085d3a;
+  --color-emerald-900: #074d31;
+  --color-emerald-950: #053321;
+
+  /* Warning */
+  --color-amber-25: #fffcf5;
+  --color-amber-50: #fffaeb;
+  --color-amber-100: #fef0c7;
+  --color-amber-200: #fedf89;
+  --color-amber-300: #fec84b;
+  --color-amber-400: #fdb022;
+  --color-amber-500: #f79009;
+  --color-amber-600: #dc6803;
+  --color-amber-700: #b54708;
+  --color-amber-800: #93370d;
+  --color-amber-900: #7a2e0e;
+  --color-amber-950: #4e1d09;
+
+  /* Error */
+  --color-rose-25: #fffbfa;
+  --color-rose-50: #fef3f2;
+  --color-rose-100: #fee4e2;
+  --color-rose-200: #fecdca;
+  --color-rose-300: #fda29b;
+  --color-rose-400: #f97066;
+  --color-rose-500: #f04438;
+  --color-rose-600: #d92d20;
+  --color-rose-700: #b42318;
+  --color-rose-800: #912018;
+  --color-rose-900: #7a271a;
+  --color-rose-950: #55160c;
+
+  /* Blue (informational) */
+  --color-blue-25: #f5faff;
+  --color-blue-50: #eff8ff;
+  --color-blue-100: #d1e9ff;
+  --color-blue-200: #b2ddff;
+  --color-blue-300: #84caff;
+  --color-blue-400: #53b1fd;
+  --color-blue-500: #2e90fa;
+  --color-blue-600: #1570ef;
+  --color-blue-700: #175cd3;
+  --color-blue-800: #1849a9;
+  --color-blue-900: #194185;
+  --color-blue-950: #102a56;
+
+  /* Untitled UI elevation */
+  --shadow-xs: 0 1px 2px 0 rgb(16 24 40 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(16 24 40 / 0.1), 0 1px 2px -1px rgb(16 24 40 / 0.1);
+  --shadow-md: 0 4px 8px -2px rgb(16 24 40 / 0.1), 0 2px 4px -2px rgb(16 24 40 / 0.06);
+  --shadow-lg: 0 12px 16px -4px rgb(16 24 40 / 0.08), 0 4px 6px -2px rgb(16 24 40 / 0.03);
+  --shadow-xl: 0 20px 24px -4px rgb(16 24 40 / 0.08), 0 8px 8px -4px rgb(16 24 40 / 0.03);
+  --shadow-2xl: 0 24px 48px -12px rgb(16 24 40 / 0.18);
+}
+
 @layer base {
   :root {
     --theme-bg-body: #ffffff;
     --theme-surface-card: #ffffff;
-    --theme-surface-muted: #f8fafc;
+    --theme-surface-muted: #f9fafb;
     --theme-border: #eaecf0;
     --theme-border-subtle: #f2f4f7;
     --theme-text-main: #101828;
     --theme-text-muted: #475467;
-    --theme-primary: #4f46e5;
-    --theme-primary-hover: #4338ca;
-    --theme-primary-light: #eef2ff;
-    --theme-primary-border: #c7d2fe;
-    --theme-primary-text: #4338ca;
+    --theme-primary: #7f56d9;
+    --theme-primary-hover: #6941c6;
+    --theme-primary-light: #f9f5ff;
+    --theme-primary-border: #e9d7fe;
+    --theme-primary-text: #6941c6;
+  }
+
+  html {
+    font-feature-settings: 'cv11', 'ss01';
   }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-sans);
     background-color: var(--theme-bg-body);
     color: var(--theme-text-main);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Accents */
-  [data-accent="indigo"] {
-    --theme-primary: #4f46e5;
-    --theme-primary-hover: #4338ca;
-    --theme-primary-light: #eef2ff;
-    --theme-primary-border: #c7d2fe;
-    --theme-primary-text: #4338ca;
+  /* Untitled UI focus ring */
+  :focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
   }
 
-  [data-accent="cyber"] {
-    --theme-primary: #0284c7;
-    --theme-primary-hover: #0369a1;
-    --theme-primary-light: #f0f9ff;
-    --theme-primary-border: #bae6fd;
-    --theme-primary-text: #0369a1;
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+    border-color: var(--color-indigo-300);
+    box-shadow: 0 1px 2px 0 rgb(16 24 40 / 0.05), 0 0 0 4px var(--color-indigo-100);
+  }
+
+  ::selection {
+    background: var(--color-indigo-100);
+    color: var(--color-indigo-900);
+  }
+
+  /* Accents (selected in Settings) */
+  [data-accent="indigo"] {
+    --theme-primary: #7f56d9;
+    --theme-primary-hover: #6941c6;
+    --theme-primary-light: #f9f5ff;
+    --theme-primary-border: #e9d7fe;
+    --theme-primary-text: #6941c6;
+  }
+
+  [data-accent="cyber"],
+  [data-accent="ocean"] {
+    --theme-primary: #1570ef;
+    --theme-primary-hover: #175cd3;
+    --theme-primary-light: #eff8ff;
+    --theme-primary-border: #b2ddff;
+    --theme-primary-text: #175cd3;
   }
 
   [data-accent="emerald"] {
-    --theme-primary: #059669;
-    --theme-primary-hover: #047857;
-    --theme-primary-light: #ecfdf5;
-    --theme-primary-border: #a7f3d0;
-    --theme-primary-text: #065f46;
+    --theme-primary: #079455;
+    --theme-primary-hover: #067647;
+    --theme-primary-light: #ecfdf3;
+    --theme-primary-border: #abefc6;
+    --theme-primary-text: #067647;
   }
 
   [data-accent="violet"] {
-    --theme-primary: #7c3aed;
-    --theme-primary-hover: #6d28d9;
-    --theme-primary-light: #f5f3ff;
-    --theme-primary-border: #ddd6fe;
-    --theme-primary-text: #5b21b6;
-  }
-
-  [data-accent="ocean"] {
-    --theme-primary: #0284c7;
-    --theme-primary-hover: #0369a1;
-    --theme-primary-light: #f0f9ff;
-    --theme-primary-border: #bae6fd;
-    --theme-primary-text: #075985;
+    --theme-primary: #6938ef;
+    --theme-primary-hover: #5925dc;
+    --theme-primary-light: #f4f3ff;
+    --theme-primary-border: #d9d6fe;
+    --theme-primary-text: #5925dc;
   }
 
   [data-accent="amber"] {
-    --theme-primary: #d97706;
-    --theme-primary-hover: #b45309;
-    --theme-primary-light: #fffbeb;
-    --theme-primary-border: #fde68a;
-    --theme-primary-text: #92400e;
+    --theme-primary: #dc6803;
+    --theme-primary-hover: #b54708;
+    --theme-primary-light: #fffaeb;
+    --theme-primary-border: #fedf89;
+    --theme-primary-text: #b54708;
   }
 }
 
-/* Untitled UI Style Elevation & Component Utility Classes */
-.shadow-untitledui-xs {
-  box-shadow: 0 1px 2px 0 rgba(16, 24, 40, 0.05);
-}
+/* Legacy elevation aliases used across components */
+.shadow-untitledui-xs { box-shadow: var(--shadow-xs); }
+.shadow-untitledui-sm { box-shadow: var(--shadow-sm); }
+.shadow-untitledui-md { box-shadow: var(--shadow-md); }
+.shadow-untitledui-lg { box-shadow: var(--shadow-lg); }
 
-.shadow-untitledui-sm {
-  box-shadow: 0 1px 3px 0 rgba(16, 24, 40, 0.1), 0 1px 2px 0 rgba(16, 24, 40, 0.06);
-}
-
-.shadow-untitledui-md {
-  box-shadow: 0 4px 8px -2px rgba(16, 24, 40, 0.1), 0 2px 4px -2px rgba(16, 24, 40, 0.06);
-}
-
-.shadow-untitledui-lg {
-  box-shadow: 0 12px 16px -4px rgba(16, 24, 40, 0.08), 0 4px 6px -2px rgba(16, 24, 40, 0.03);
-}
-
-/* Active Theme Dynamic Utility Classes */
-.theme-accent-bg {
-  background-color: var(--theme-primary) !important;
-}
-
-.theme-accent-text {
-  color: var(--theme-primary) !important;
-}
-
-.theme-accent-border {
-  border-color: var(--theme-primary) !important;
-}
-
+/* Active theme utility classes */
+.theme-accent-bg { background-color: var(--theme-primary) !important; }
+.theme-accent-text { color: var(--theme-primary) !important; }
+.theme-accent-border { border-color: var(--theme-primary) !important; }
 .theme-accent-badge {
   background-color: var(--theme-primary-light) !important;
   color: var(--theme-primary-text) !important;
   border-color: var(--theme-primary-border) !important;
 }
 
+/* Thin, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-slate-300) transparent;
+}
