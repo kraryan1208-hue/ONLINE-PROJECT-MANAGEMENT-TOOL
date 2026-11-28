@@ -11,8 +11,8 @@ import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { createPool, dbConfigFromEnv, waitForDatabase, migrate, seedIfEmpty, dropAllTables, one, Db } from '../server/db';
-import { createApp } from '../server/app';
+import { createPool, dbConfigFromEnv, ensureDatabase, waitForDatabase, migrate, seedIfEmpty, dropAllTables, one, Db } from '../server/db.js';
+import { createApp } from '../server/app.js';
 
 const config = dbConfigFromEnv({ database: process.env.TEST_DB_NAME || 'project_management_test' });
 let db: Db;
@@ -53,6 +53,7 @@ function startServer(database: Db) {
 }
 
 before(async () => {
+  await ensureDatabase(config);
   db = createPool(config);
   await waitForDatabase(db, { attempts: 15, delayMs: 1000 });
   await dropAllTables(db);

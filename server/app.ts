@@ -5,7 +5,7 @@
 import express, { Request, Response, NextFunction, RequestHandler } from 'express';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { Db, all, one, run, BCRYPT_ROUNDS } from './db';
+import { Db, all, one, run, BCRYPT_ROUNDS } from './db.js';
 
 type Role = 'ADMIN' | 'PROJECT_MANAGER' | 'TEAM_MEMBER';
 

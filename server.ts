@@ -9,13 +9,20 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import { createPool, dbConfigFromEnv, waitForDatabase, migrate, seedIfEmpty } from './server/db';
-import { createApp, purgeExpiredSessions } from './server/app';
+import { createPool, dbConfigFromEnv, ensureDatabase, waitForDatabase, migrate, seedIfEmpty } from './server/db.js';
+import { createApp, purgeExpiredSessions } from './server/app.js';
+import { createDemoApp } from './server/demoApp.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 
-async function startServer() {
+async function createBackend(): Promise<{ app: express.Express; close: () => Promise<void> }> {
+  if (process.env.DEMO_MODE === 'true') {
+    console.log('[demo] DEMO_MODE=true: using built-in demo data in memory (no database).');
+    return { app: createDemoApp(), close: async () => {} };
+  }
+
   const config = dbConfigFromEnv();
+  await ensureDatabase(config);
   const db = createPool(config);
 
   await waitForDatabase(db);
@@ -30,7 +37,11 @@ async function startServer() {
   purge();
   setInterval(purge, 15 * 60 * 1000).unref();
 
-  const app = createApp(db);
+  return { app: createApp(db), close: () => db.end() };
+}
+
+async function startServer() {
+  const { app, close } = await createBackend();
 
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({ server: { middlewareMode: true }, appType: 'spa' });
@@ -47,7 +58,7 @@ async function startServer() {
 
   const shutdown = () => {
     server.close();
-    db.end().finally(() => process.exit(0));
+    close().finally(() => process.exit(0));
   };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);

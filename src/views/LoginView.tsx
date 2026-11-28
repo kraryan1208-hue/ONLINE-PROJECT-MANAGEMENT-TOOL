@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   User as UserIcon,
   AlertCircle,
@@ -43,6 +43,15 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => 
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
+
+  // Show a notice when the backend runs on built-in demo data (no database configured)
+  useEffect(() => {
+    fetch('/api/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setDemoMode(d?.database === 'demo'))
+      .catch(() => {});
+  }, []);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -174,6 +183,15 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => 
           <div className="w-full max-w-[360px]">
             <h1 className="text-3xl font-semibold text-slate-900">{heading.title}</h1>
             <p className="mt-3 text-base text-slate-600">{heading.sub}</p>
+
+            {demoMode && (
+              <div className="mt-6 rounded-lg border border-indigo-200 bg-indigo-25 p-3 text-sm text-indigo-800">
+                <p className="font-semibold">Demo mode</p>
+                <p className="mt-1 text-indigo-700">
+                  Pick a demo account below and sign in. Changes you make are for testing and reset after a while.
+                </p>
+              </div>
+            )}
 
             {authMode !== 'forgot' && (
               <div className="mt-8 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">

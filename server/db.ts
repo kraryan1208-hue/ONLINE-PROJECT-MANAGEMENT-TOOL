@@ -6,6 +6,7 @@
  */
 import mysql, { Pool, PoolOptions, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
+import fs from 'fs';
 
 export type Db = Pool;
 
@@ -15,24 +16,60 @@ export interface DbConfig {
   user: string;
   password: string;
   database: string;
+  /** Use TLS (required by cloud MySQL providers such as Aiven or TiDB Cloud). */
+  ssl?: boolean;
+  /** Optional CA certificate (PEM text) for providers with a private CA, e.g. Aiven. */
+  sslCa?: string;
+  connectionLimit?: number;
 }
 
+const truthy = (v?: string) => !!v && ['1', 'true', 'yes', 'required', 'require'].includes(v.toLowerCase());
+
+/**
+ * Reads the database configuration from environment variables.
+ * Either set DATABASE_URL (mysql://user:password@host:port/database?ssl-mode=REQUIRED)
+ * or the individual DB_* variables. Defaults match docker-compose.yml.
+ */
 export function dbConfigFromEnv(overrides: Partial<DbConfig> = {}): DbConfig {
+  const env = process.env;
+  let fromUrl: Partial<DbConfig> = {};
+  if (env.DATABASE_URL) {
+    const url = new URL(env.DATABASE_URL);
+    const sslMode = url.searchParams.get('ssl-mode') || url.searchParams.get('sslmode') || url.searchParams.get('ssl');
+    fromUrl = {
+      host: url.hostname,
+      port: Number(url.port) || 3306,
+      user: decodeURIComponent(url.username),
+      password: decodeURIComponent(url.password),
+      database: url.pathname.replace(/^\//, '') || undefined,
+      ssl: sslMode ? !['disabled', 'false', '0'].includes(sslMode.toLowerCase()) : undefined,
+    };
+  }
   return {
-    host: process.env.DB_HOST || '127.0.0.1',
-    port: Number(process.env.DB_PORT) || 3307,
-    user: process.env.DB_USER || 'opmt',
-    password: process.env.DB_PASSWORD ?? 'opmt_password',
-    database: process.env.DB_NAME || 'project_management',
+    host: fromUrl.host || env.DB_HOST || '127.0.0.1',
+    port: fromUrl.port || Number(env.DB_PORT) || 3307,
+    user: fromUrl.user || env.DB_USER || 'opmt',
+    password: fromUrl.password ?? env.DB_PASSWORD ?? 'opmt_password',
+    database: env.DB_NAME || fromUrl.database || 'project_management',
+    ssl: env.DB_SSL !== undefined ? truthy(env.DB_SSL) : fromUrl.ssl ?? false,
+    sslCa: env.DB_SSL_CA
+      ? env.DB_SSL_CA.replace(/\\n/g, '\n')
+      : env.DB_SSL_CA_FILE
+      ? fs.readFileSync(env.DB_SSL_CA_FILE, 'utf8')
+      : undefined,
+    connectionLimit: Number(env.DB_CONNECTION_LIMIT) || undefined,
     ...overrides,
   };
 }
 
 export function createPool(config: DbConfig): Db {
+  const { ssl, sslCa, connectionLimit, ...conn } = config;
   const options: PoolOptions = {
-    ...config,
+    ...conn,
+    ssl: ssl ? { minVersion: 'TLSv1.2', rejectUnauthorized: true, ...(sslCa ? { ca: sslCa } : {}) } : undefined,
     waitForConnections: true,
-    connectionLimit: 10,
+    connectionLimit: connectionLimit ?? 10,
+    enableKeepAlive: true,
     // Return DATE / TIMESTAMP columns as plain strings ("2026-10-15", "2026-10-15 09:30:00")
     dateStrings: true,
     // Return DECIMAL results (e.g. SUM()) as numbers instead of strings
@@ -41,6 +78,29 @@ export function createPool(config: DbConfig): Db {
     charset: 'utf8mb4',
   };
   return mysql.createPool(options);
+}
+
+/**
+ * Creates the database if it doesn't exist yet (e.g. a fresh local MySQL / Workbench install).
+ * Silently skipped when the user isn't allowed to create databases (typical on cloud providers).
+ */
+export async function ensureDatabase(config: DbConfig): Promise<void> {
+  if (!/^[A-Za-z0-9_]+$/.test(config.database)) return;
+  const { ssl, sslCa, connectionLimit, database, ...conn } = config;
+  let connection: mysql.Connection | undefined;
+  try {
+    connection = await mysql.createConnection({
+      ...conn,
+      ssl: ssl ? { minVersion: 'TLSv1.2', rejectUnauthorized: true, ...(sslCa ? { ca: sslCa } : {}) } : undefined,
+    });
+    await connection.query(
+      `CREATE DATABASE IF NOT EXISTS \`${database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+  } catch {
+    // Not fatal: the database may already exist, or the server may be starting; the pool reports real errors.
+  } finally {
+    await connection?.end().catch(() => {});
+  }
 }
 
 /** Wait until MySQL accepts connections (e.g. while the Docker container is still starting). */
@@ -271,8 +331,10 @@ export async function seedIfEmpty(db: Db): Promise<boolean> {
     }
     await conn.commit();
     return true;
-  } catch (err) {
+  } catch (err: any) {
     await conn.rollback();
+    // Another server instance seeded at the same moment (e.g. two serverless cold starts)
+    if (err?.code === 'ER_DUP_ENTRY') return false;
     throw err;
   } finally {
     conn.release();
