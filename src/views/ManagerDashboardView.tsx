@@ -12,12 +12,25 @@ import {
   Calendar,
   AlertCircle,
   Clock,
-  ArrowUpRight,
-  Shield,
-  Activity,
-} from 'lucide-react';
+} from '../components/icons';
+import {
+  PageHeader,
+  Card,
+  CardHeader,
+  MetricCard,
+  Badge,
+  StatusBadge,
+  PriorityBadge,
+  Button,
+  Avatar,
+  EmptyState,
+  cleanName,
+  inputClass,
+  thClass,
+  tdClass,
+  theadClass,
+} from '../components/ui';
 import { ProgressBar } from '../components/ProgressBar';
-import { DoughnutChart } from '../components/DoughnutChart';
 import { DashboardChartsSection, PieChartItem, BarGraphItem } from '../components/DashboardCharts';
 import { DashboardDataTable } from '../components/DashboardDataTable';
 import { MetricDetailModal, MetricDetailType } from '../components/MetricDetailModal';
@@ -92,15 +105,15 @@ export const ManagerDashboardView: React.FC<ManagerDashboardViewProps> = ({
 
   // Chart telemetry data
   const statusData: PieChartItem[] = [
-    { name: 'Completed', value: summary.completedTasks, color: '#10B981' },
-    { name: 'In Progress', value: summary.inProgressTasks, color: '#6366F1' },
-    { name: 'Pending', value: summary.pendingTasks, color: '#F59E0B' },
+    { name: 'Completed', value: summary.completedTasks, color: '#17B26A' },
+    { name: 'In Progress', value: summary.inProgressTasks, color: '#2E90FA' },
+    { name: 'Pending', value: summary.pendingTasks, color: '#F79009' },
   ];
 
   const priorityData: PieChartItem[] = [
-    { name: 'High', value: tasks.filter((t) => t.priority === 'High').length, color: '#EF4444' },
-    { name: 'Medium', value: tasks.filter((t) => t.priority === 'Medium').length, color: '#F59E0B' },
-    { name: 'Low', value: tasks.filter((t) => t.priority === 'Low').length, color: '#64748B' },
+    { name: 'High', value: tasks.filter((t) => t.priority === 'High').length, color: '#F04438' },
+    { name: 'Medium', value: tasks.filter((t) => t.priority === 'Medium').length, color: '#F79009' },
+    { name: 'Low', value: tasks.filter((t) => t.priority === 'Low').length, color: '#667085' },
   ];
 
   const barData: BarGraphItem[] = myProjects.map((p) => ({
@@ -110,237 +123,81 @@ export const ManagerDashboardView: React.FC<ManagerDashboardViewProps> = ({
     rate: p.progress_percentage,
   }));
 
+  const selectClass =
+    'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-xs focus:border-indigo-300 focus:outline-none focus:ring-4 focus:ring-indigo-100';
+
   return (
-    <div className="space-y-6">
-      {/* Toast Alert */}
-      {successMessage && (
-        <div className="flex items-center gap-2.5 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-medium shadow-2xs">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{successMessage}</span>
-        </div>
-      )}
+    <div className="space-y-8">
+      {successMessage && <SuccessAlert message={successMessage} />}
 
       {/* SECTION: DASHBOARD */}
       {activeSection === 'dashboard' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Project Manager Workspace</h2>
-              <p className="text-xs text-slate-500">
-                Track deliverables, distribute workloads, and enforce task deadlines.
-              </p>
+        <div className="space-y-8">
+          <PageHeader
+            title="Dashboard"
+            description="Track deliverables, balance workload and keep deadlines on schedule."
+            actions={
+              <>
+                <Button icon={Plus} onClick={() => onCreateTask()}>
+                  New task
+                </Button>
+                <Button variant="primary" icon={Plus} onClick={onCreateProject}>
+                  New project
+                </Button>
+              </>
+            }
+          />
+
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <MetricCard
+                label="Total projects"
+                value={summary.totalProjects}
+                icon={FolderKanban}
+                hint={`${summary.completedProjects} completed`}
+                onClick={() => setActiveMetricDetail('total_projects')}
+              />
+              <MetricCard
+                label="Active projects"
+                value={summary.activeProjects}
+                icon={Clock}
+                hint="Currently in progress"
+                onClick={() => setActiveMetricDetail('active_projects')}
+              />
+              <MetricCard
+                label="Total tasks"
+                value={summary.totalTasks}
+                icon={CheckSquare}
+                hint={`${summary.inProgressTasks} in progress`}
+                onClick={() => setActiveMetricDetail('total_tasks')}
+              />
+              <MetricCard
+                label="Team members"
+                value={teamMembers.length}
+                icon={Users}
+                hint="Available for assignment"
+                onClick={() => setActiveMetricDetail('team_members')}
+              />
             </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => onCreateTask()}
-                className="px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-untitledui-xs transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5 text-slate-500" />
-                <span>Create Task</span>
-              </button>
-              <button
-                onClick={onCreateProject}
-                className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-untitledui-xs transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>New Project</span>
-              </button>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <MetricCard
+                label="Completed tasks"
+                value={summary.completedTasks}
+                icon={CheckCircle2}
+                trend={{ value: `${summary.overallProgressPercentage}%` }}
+                hint="Share of all tasks delivered"
+                onClick={() => setActiveMetricDetail('completed_tasks')}
+              />
+              <MetricCard
+                label="Pending tasks"
+                value={summary.pendingTasks}
+                icon={AlertCircle}
+                hint="Not started yet"
+                onClick={() => setActiveMetricDetail('pending_tasks')}
+              />
             </div>
           </div>
 
-          {/* 7 Specific Cards required for Project Manager - Ultra-Professional Untitled UI Style */}
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-            {/* Card 1: Total Projects */}
-            <button
-              type="button"
-              onClick={() => setActiveMetricDetail('total_projects')}
-              className="text-left p-4 bg-white hover:bg-slate-50/90 hover:border-slate-300 transition-all rounded-xl border border-slate-200/90 shadow-untitledui-xs hover:shadow-untitledui-sm group cursor-pointer focus:outline-hidden focus:ring-4 focus:ring-slate-100 flex flex-col justify-between"
-              title="Click to view Total Projects breakdown"
-            >
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-violet-50 border border-violet-100/70 flex items-center justify-center text-violet-600">
-                  <FolderKanban className="w-4 h-4" />
-                </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-violet-50 text-violet-700 border border-violet-100">
-                  Scope
-                </span>
-              </div>
-              <div className="mt-2.5">
-                <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total Projects</div>
-                <div className="text-2xl font-bold tracking-tight text-slate-900 group-hover:text-violet-600 transition-colors mt-0.5">
-                  {summary.totalProjects}
-                </div>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-                <span>Under supervision</span>
-                <span className="text-violet-600 opacity-0 group-hover:opacity-100 transition-opacity font-medium">View →</span>
-              </div>
-            </button>
-
-            {/* Card 2: Active Projects */}
-            <button
-              type="button"
-              onClick={() => setActiveMetricDetail('active_projects')}
-              className="text-left p-4 bg-white hover:bg-slate-50/90 hover:border-slate-300 transition-all rounded-xl border border-slate-200/90 shadow-untitledui-xs hover:shadow-untitledui-sm group cursor-pointer focus:outline-hidden focus:ring-4 focus:ring-slate-100 flex flex-col justify-between"
-              title="Click to view Active Projects breakdown"
-            >
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-100/70 flex items-center justify-center text-sky-600">
-                  <Clock className="w-4 h-4" />
-                </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-100">
-                  Live
-                </span>
-              </div>
-              <div className="mt-2.5">
-                <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Active Projects</div>
-                <div className="text-2xl font-bold tracking-tight text-sky-600 group-hover:text-sky-700 transition-colors mt-0.5">
-                  {summary.activeProjects}
-                </div>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-                <span>In progress</span>
-                <span className="text-sky-600 opacity-0 group-hover:opacity-100 transition-opacity font-medium">View →</span>
-              </div>
-            </button>
-
-            {/* Card 3: Completed Projects */}
-            <button
-              type="button"
-              onClick={() => setActiveMetricDetail('total_projects')}
-              className="text-left p-4 bg-white hover:bg-slate-50/90 hover:border-slate-300 transition-all rounded-xl border border-slate-200/90 shadow-untitledui-xs hover:shadow-untitledui-sm group cursor-pointer focus:outline-hidden focus:ring-4 focus:ring-slate-100 flex flex-col justify-between"
-              title="Click to view Completed Projects breakdown"
-            >
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100/70 flex items-center justify-center text-emerald-600">
-                  <CheckCircle2 className="w-4 h-4" />
-                </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                  Closed
-                </span>
-              </div>
-              <div className="mt-2.5">
-                <div className="text-[11px] font-medium text-emerald-700 uppercase tracking-wider">Completed</div>
-                <div className="text-2xl font-bold tracking-tight text-emerald-600 group-hover:text-emerald-700 transition-colors mt-0.5">
-                  {summary.completedProjects}
-                </div>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-emerald-600 font-medium">Delivered</span>
-                <span className="text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity font-medium">View →</span>
-              </div>
-            </button>
-
-            {/* Card 4: Total Tasks */}
-            <button
-              type="button"
-              onClick={() => setActiveMetricDetail('total_tasks')}
-              className="text-left p-4 bg-white hover:bg-slate-50/90 hover:border-slate-300 transition-all rounded-xl border border-slate-200/90 shadow-untitledui-xs hover:shadow-untitledui-sm group cursor-pointer focus:outline-hidden focus:ring-4 focus:ring-slate-100 flex flex-col justify-between"
-              title="Click to view Total Tasks breakdown"
-            >
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
-                  <CheckSquare className="w-4 h-4" />
-                </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                  Tasks
-                </span>
-              </div>
-              <div className="mt-2.5">
-                <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total Tasks</div>
-                <div className="text-2xl font-bold tracking-tight text-slate-900 group-hover:text-slate-800 transition-colors mt-0.5">
-                  {summary.totalTasks}
-                </div>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-                <span>Assigned workload</span>
-                <span className="text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity font-medium">View →</span>
-              </div>
-            </button>
-
-            {/* Card 5: Completed Tasks */}
-            <button
-              type="button"
-              onClick={() => setActiveMetricDetail('completed_tasks')}
-              className="text-left p-4 bg-white hover:bg-slate-50/90 hover:border-slate-300 transition-all rounded-xl border border-slate-200/90 shadow-untitledui-xs hover:shadow-untitledui-sm group cursor-pointer focus:outline-hidden focus:ring-4 focus:ring-slate-100 flex flex-col justify-between"
-              title="Click to view Completed Tasks breakdown"
-            >
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100/70 flex items-center justify-center text-emerald-600">
-                  <CheckCircle2 className="w-4 h-4" />
-                </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                  {summary.overallProgressPercentage}%
-                </span>
-              </div>
-              <div className="mt-2.5">
-                <div className="text-[11px] font-medium text-emerald-700 uppercase tracking-wider">Completed Tasks</div>
-                <div className="text-2xl font-bold tracking-tight text-emerald-600 group-hover:text-emerald-700 transition-colors mt-0.5">
-                  {summary.completedTasks}
-                </div>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-emerald-600 font-medium">100% verified</span>
-                <span className="text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity font-medium">View →</span>
-              </div>
-            </button>
-
-            {/* Card 6: Pending Tasks */}
-            <button
-              type="button"
-              onClick={() => setActiveMetricDetail('pending_tasks')}
-              className="text-left p-4 bg-white hover:bg-slate-50/90 hover:border-slate-300 transition-all rounded-xl border border-slate-200/90 shadow-untitledui-xs hover:shadow-untitledui-sm group cursor-pointer focus:outline-hidden focus:ring-4 focus:ring-slate-100 flex flex-col justify-between"
-              title="Click to view Pending Tasks breakdown"
-            >
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-100/70 flex items-center justify-center text-amber-600">
-                  <AlertCircle className="w-4 h-4" />
-                </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-100">
-                  To Do
-                </span>
-              </div>
-              <div className="mt-2.5">
-                <div className="text-[11px] font-medium text-amber-700 uppercase tracking-wider">Pending Tasks</div>
-                <div className="text-2xl font-bold tracking-tight text-amber-600 group-hover:text-amber-700 transition-colors mt-0.5">
-                  {summary.pendingTasks}
-                </div>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-amber-600 font-medium">In progress queue</span>
-                <span className="text-amber-600 opacity-0 group-hover:opacity-100 transition-opacity font-medium">View →</span>
-              </div>
-            </button>
-
-            {/* Card 7: Team Members */}
-            <button
-              type="button"
-              onClick={() => setActiveMetricDetail('team_members')}
-              className="text-left p-4 bg-white hover:bg-slate-50/90 hover:border-slate-300 transition-all rounded-xl border border-slate-200/90 shadow-untitledui-xs hover:shadow-untitledui-sm col-span-2 sm:col-span-2 md:col-span-1 lg:col-span-1 group cursor-pointer focus:outline-hidden focus:ring-4 focus:ring-slate-100 flex flex-col justify-between"
-              title="Click to view Team Members breakdown"
-            >
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100/70 flex items-center justify-center text-indigo-600">
-                  <Users className="w-4 h-4" />
-                </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-                  Engineers
-                </span>
-              </div>
-              <div className="mt-2.5">
-                <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Team Members</div>
-                <div className="text-2xl font-bold tracking-tight text-indigo-600 group-hover:text-indigo-700 transition-colors mt-0.5">
-                  {teamMembers.length}
-                </div>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-                <span>Active direct reports</span>
-                <span className="text-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity font-medium">View →</span>
-              </div>
-            </button>
-          </div>
-
-          {/* CHARTS SECTION: PI CHARTS & VELOCITY GRAPH (Side-by-Side with Interactive Toggles) */}
           <DashboardChartsSection
             statusData={statusData}
             priorityData={priorityData}
@@ -350,7 +207,6 @@ export const ManagerDashboardView: React.FC<ManagerDashboardViewProps> = ({
             completedTasks={summary.completedTasks}
           />
 
-          {/* TABLES SECTION: LIVE WORKSPACE DELIVERABLES & TRACKING TABLE */}
           <DashboardDataTable
             tasks={tasks}
             projects={projects}
@@ -364,251 +220,205 @@ export const ManagerDashboardView: React.FC<ManagerDashboardViewProps> = ({
 
       {/* SECTION: MY PROJECTS */}
       {activeSection === 'projects' && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">My Managed Projects</h2>
-              <p className="text-xs text-slate-500">
-                Create and track projects, set timelines, and allocate resources.
-              </p>
-            </div>
-            <button
-              onClick={onCreateProject}
-              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Create Project</span>
-            </button>
-          </div>
+        <div className="space-y-8">
+          <PageHeader
+            title="My projects"
+            description="Create projects, set timelines and assign work to your team."
+            actions={
+              <Button variant="primary" icon={Plus} onClick={onCreateProject}>
+                New project
+              </Button>
+            }
+          />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {myProjects.map((p) => (
-              <div
-                key={p.id}
-                onClick={() => setSelectedProjectDetail(p)}
-                className="p-5 bg-white hover:bg-blue-50/30 rounded-xl border border-slate-200 hover:border-blue-300 shadow-2xs space-y-4 cursor-pointer transition-all group"
-                title={`Click to view team members, roles, and details of ${p.title}`}
-              >
-                <div className="flex justify-between items-start">
-                  <div>
-                    <span className="text-[11px] font-mono text-slate-400">PROJECT #{p.id}</span>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors mt-0.5">{p.title}</h3>
-                      <span className="text-[10px] text-blue-500 font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                        View Team &amp; Details ↗
-                      </span>
+          {myProjects.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={FolderKanban}
+                title="No projects yet"
+                description="Create your first project to start assigning tasks."
+                action={
+                  <Button variant="primary" icon={Plus} onClick={onCreateProject}>
+                    New project
+                  </Button>
+                }
+              />
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {myProjects.map((p) => (
+                <Card key={p.id} onClick={() => setSelectedProjectDetail(p)} className="group flex flex-col">
+                  <div className="flex-1 p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="text-base font-semibold text-slate-900 group-hover:text-indigo-700">{p.title}</h3>
+                        <div className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
+                          <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
+                          {formatDate(p.start_date)} – {formatDate(p.end_date)}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                        <StatusBadge status={p.status} />
+                        <IconButton label="Edit project" onClick={() => onEditProject(p)}>
+                          <Edit2 className="h-4 w-4" />
+                        </IconButton>
+                        <IconButton label="Delete project" danger onClick={() => onDeleteProject(p)}>
+                          <Trash2 className="h-4 w-4" />
+                        </IconButton>
+                      </div>
+                    </div>
+                    <p className="mt-3 line-clamp-2 text-sm text-slate-600">{p.description}</p>
+                    <div className="mt-5">
+                      <ProgressBar
+                        percentage={p.progress_percentage}
+                        completedTasks={p.completed_tasks}
+                        totalTasks={p.total_tasks}
+                        size="sm"
+                      />
                     </div>
                   </div>
-                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      onClick={() => onEditProject(p)}
-                      className="p-1.5 text-slate-500 hover:text-blue-600 rounded-md transition-colors cursor-pointer"
-                      title="Edit Project"
+                  <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3">
+                    <span className="text-sm text-slate-500">{p.total_tasks} {p.total_tasks === 1 ? 'task' : 'tasks'}</span>
+                    <Button
+                      variant="link"
+                      icon={Plus}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onCreateTask(p.id);
+                      }}
                     >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => onDeleteProject(p)}
-                      className="p-1.5 text-slate-500 hover:text-rose-600 rounded-md transition-colors cursor-pointer"
-                      title="Delete Project"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                      Add task
+                    </Button>
                   </div>
-                </div>
-
-                <p className="text-xs text-slate-600 leading-relaxed">{p.description}</p>
-
-                <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
-                  <div className="flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span>{p.start_date} → {p.end_date}</span>
-                  </div>
-                  <span className="font-semibold text-slate-800">{p.status}</span>
-                </div>
-
-                <div>
-                  <ProgressBar
-                    percentage={p.progress_percentage}
-                    completedTasks={p.completed_tasks}
-                    totalTasks={p.total_tasks}
-                    size="md"
-                  />
-                </div>
-
-                <div className="pt-2 flex justify-between items-center text-xs">
-                  <span className="text-slate-400">Total Work Units: {p.total_tasks}</span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onCreateTask(p.id);
-                    }}
-                    className="font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
-                  >
-                    + Assign New Task
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {/* SECTION: TASK MANAGEMENT */}
       {activeSection === 'tasks' && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Task Management &amp; Assignment</h2>
-              <p className="text-xs text-slate-500">
-                Assign tasks to Team Members, set priorities (Low/Med/High), deadlines, and status.
-              </p>
+        <div className="space-y-8">
+          <PageHeader
+            title="Tasks"
+            description="Assign tasks, set priorities and deadlines, and track status."
+            actions={
+              <Button variant="primary" icon={Plus} onClick={() => onCreateTask()}>
+                New task
+              </Button>
+            }
+          />
+
+          <Card className="overflow-hidden">
+            <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between md:px-6">
+              <div className="relative w-full lg:max-w-xs">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={taskSearch}
+                  onChange={(e) => setTaskSearch(e.target.value)}
+                  placeholder="Search tasks or assignees"
+                  className={`${inputClass} pl-10`}
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex">
+                <select value={taskStatusFilter} onChange={(e) => setTaskStatusFilter(e.target.value)} className={selectClass}>
+                  <option value="ALL">All statuses</option>
+                  <option value="Pending">Pending</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                </select>
+                <select value={taskPriorityFilter} onChange={(e) => setTaskPriorityFilter(e.target.value)} className={selectClass}>
+                  <option value="ALL">All priorities</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+                <select
+                  value={taskProjectFilter}
+                  onChange={(e) => setTaskProjectFilter(e.target.value === 'ALL' ? 'ALL' : parseInt(e.target.value, 10))}
+                  className={`${selectClass} lg:max-w-[220px]`}
+                >
+                  <option value="ALL">All projects</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <button
-              onClick={() => onCreateTask()}
-              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Create &amp; Assign Task</span>
-            </button>
-          </div>
 
-          {/* Filters Bar */}
-          <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-wrap gap-3 items-center justify-between">
-            <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
-              <input
-                type="text"
-                value={taskSearch}
-                onChange={(e) => setTaskSearch(e.target.value)}
-                placeholder="Search tasks or assignee..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={taskStatusFilter}
-                onChange={(e) => setTaskStatusFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
-              >
-                <option value="ALL">All Status</option>
-                <option value="Pending">Pending</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Completed">Completed</option>
-              </select>
-
-              <select
-                value={taskPriorityFilter}
-                onChange={(e) => setTaskPriorityFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
-              >
-                <option value="ALL">All Priorities</option>
-                <option value="High">High</option>
-                <option value="Medium">Medium</option>
-                <option value="Low">Low</option>
-              </select>
-
-              <select
-                value={taskProjectFilter}
-                onChange={(e) => setTaskProjectFilter(e.target.value === 'ALL' ? 'ALL' : parseInt(e.target.value, 10))}
-                className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
-              >
-                <option value="ALL">All Projects</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Tasks Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
+              <table className="w-full min-w-[880px]">
+                <thead className={theadClass}>
                   <tr>
-                    <th className="py-3 px-4">Task ID</th>
-                    <th className="py-3 px-4">Task Title</th>
-                    <th className="py-3 px-4">Project</th>
-                    <th className="py-3 px-4">Assigned Member</th>
-                    <th className="py-3 px-4">Priority</th>
-                    <th className="py-3 px-4">Deadline</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className={thClass}>Task</th>
+                      <th className={thClass}>Assignee</th>
+                    <th className={thClass}>Priority</th>
+                    <th className={thClass}>Deadline</th>
+                    <th className={thClass}>Status</th>
+                    <th className={`${thClass} text-right`}>
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-600">
+                <tbody className="divide-y divide-slate-200">
                   {filteredTasks.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-8 text-center text-slate-400">
-                        No tasks match the selected filter.
+                      <td colSpan={6}>
+                        <EmptyState icon={Search} title="No tasks found" description="Try adjusting your search or filters." />
                       </td>
                     </tr>
                   ) : (
                     filteredTasks.map((t) => (
-                      <tr key={t.id} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3 px-4 font-mono font-medium text-slate-900">#{t.id}</td>
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900">{t.title}</div>
-                          <div className="text-[11px] text-slate-400 line-clamp-1">{t.description}</div>
-                        </td>
-                        <td className="py-3 px-4 font-medium text-slate-800">{t.project_title}</td>
-                        <td className="py-3 px-4">
-                          <span className="font-semibold text-slate-900">
-                            {t.assignee_name || 'Unassigned'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span
-                            className={`font-semibold ${
-                              t.priority === 'High'
-                                ? 'text-rose-700'
-                                : t.priority === 'Medium'
-                                ? 'text-amber-700'
-                                : 'text-slate-700'
-                            }`}
+                      <tr key={t.id} className="transition-colors hover:bg-slate-50">
+                        <td className={`${tdClass} min-w-[260px]`}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTaskDetail(t)}
+                            className="text-left font-medium text-slate-900 hover:text-indigo-700"
                           >
-                            {t.priority}
-                          </span>
+                            {t.title}
+                          </button>
+                          <div className="line-clamp-1 text-sm text-slate-500">{t.project_title}</div>
                         </td>
-                        <td className="py-3 px-4 font-mono text-slate-600">{t.deadline}</td>
-                        <td className="py-3 px-4">
+                          <td className={tdClass}>
+                          {t.assignee_name ? (
+                            <div className="flex items-center gap-2.5">
+                              <Avatar name={t.assignee_name} size="xs" />
+                              <span className="whitespace-nowrap text-slate-700">{cleanName(t.assignee_name)}</span>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400">Unassigned</span>
+                          )}
+                        </td>
+                        <td className={tdClass}>
+                          <PriorityBadge priority={t.priority} />
+                        </td>
+                        <td className={`${tdClass} whitespace-nowrap`}>{formatDate(t.deadline)}</td>
+                        <td className={tdClass}>
                           <select
                             value={t.status}
                             onChange={(e) =>
                               onUpdateTaskStatus(t.id, e.target.value as 'Pending' | 'In Progress' | 'Completed')
                             }
-                            className={`text-xs font-semibold py-1 px-2 rounded-md border border-slate-200 bg-white ${
-                              t.status === 'Completed'
-                                ? 'text-emerald-700'
-                                : t.status === 'In Progress'
-                                ? 'text-blue-700'
-                                : 'text-amber-700'
-                            }`}
+                            aria-label={`Status of ${t.title}`}
+                            className="rounded-lg border border-slate-300 bg-white py-1.5 pr-8 pl-3 text-sm font-medium text-slate-700 shadow-xs focus:border-indigo-300 focus:outline-none focus:ring-4 focus:ring-indigo-100"
                           >
                             <option value="Pending">Pending</option>
                             <option value="In Progress">In Progress</option>
                             <option value="Completed">Completed</option>
                           </select>
                         </td>
-                        <td className="py-3 px-4 text-right space-x-1">
-                          <button
-                            onClick={() => onEditTask(t)}
-                            className="p-1.5 text-slate-500 hover:text-blue-600 rounded-md transition-colors"
-                            title="Edit Task"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => onDeleteTask(t)}
-                            className="p-1.5 text-slate-500 hover:text-rose-600 rounded-md transition-colors"
-                            title="Delete Task"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                        <td className={`${tdClass} text-right whitespace-nowrap`}>
+                          <IconButton label="Edit task" onClick={() => onEditTask(t)}>
+                            <Edit2 className="h-4 w-4" />
+                          </IconButton>
+                          <IconButton label="Delete task" danger onClick={() => onDeleteTask(t)}>
+                            <Trash2 className="h-4 w-4" />
+                          </IconButton>
                         </td>
                       </tr>
                     ))
@@ -616,52 +426,76 @@ export const ManagerDashboardView: React.FC<ManagerDashboardViewProps> = ({
                 </tbody>
               </table>
             </div>
-          </div>
+            <div className="border-t border-slate-200 px-6 py-3 text-sm text-slate-500">
+              Showing {filteredTasks.length} of {tasks.length} tasks
+            </div>
+          </Card>
         </div>
       )}
 
       {/* SECTION: TEAM MEMBERS OVERVIEW */}
       {activeSection === 'team' && (
-        <div className="space-y-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Team Member Overview &amp; Performance</h2>
-            <p className="text-xs text-slate-500">
-              Workload distribution, assigned tasks, and completion rates across engineering team.
-            </p>
-          </div>
+        <div className="space-y-8">
+          <PageHeader title="Team" description="Workload and completion rate for each team member." />
 
-          <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+          <Card className="overflow-hidden">
+            <CardHeader
+              title="Team members"
+              badge={<Badge color="brand">{membersWorkload.length} members</Badge>}
+            />
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
+              <table className="w-full min-w-[760px]">
+                <thead className={theadClass}>
                   <tr>
-                    <th className="py-3 px-4">Member Name</th>
-                    <th className="py-3 px-4">Email</th>
-                    <th className="py-3 px-4 text-center">Total Assigned</th>
-                    <th className="py-3 px-4 text-center">Completed</th>
-                    <th className="py-3 px-4 text-center">In Progress</th>
-                    <th className="py-3 px-4 text-center">Pending</th>
-                    <th className="py-3 px-4 text-right">Completion Rate</th>
+                    <th className={thClass}>Name</th>
+                    <th className={`${thClass} text-center`}>Assigned</th>
+                    <th className={`${thClass} text-center`}>Completed</th>
+                    <th className={`${thClass} text-center`}>In progress</th>
+                    <th className={`${thClass} text-center`}>Pending</th>
+                    <th className={thClass}>Completion rate</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-600">
-                  {membersWorkload.map((m) => (
-                    <tr key={m.id} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900">{m.name}</td>
-                      <td className="py-3 px-4 font-mono text-slate-600">{m.email}</td>
-                      <td className="py-3 px-4 text-center font-bold text-slate-900">{m.total_tasks}</td>
-                      <td className="py-3 px-4 text-center font-semibold text-emerald-600">{m.completed_tasks}</td>
-                      <td className="py-3 px-4 text-center font-semibold text-blue-600">{m.in_progress_tasks}</td>
-                      <td className="py-3 px-4 text-center font-semibold text-amber-600">{m.pending_tasks}</td>
-                      <td className="py-3 px-4 text-right">
-                        <span className="font-bold text-slate-900">{m.completion_rate}%</span>
+                <tbody className="divide-y divide-slate-200">
+                  {membersWorkload.length === 0 ? (
+                    <tr>
+                      <td colSpan={6}>
+                        <EmptyState icon={Users} title="No team members" description="Team members will appear here once added." />
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    membersWorkload.map((m) => (
+                      <tr key={m.id} className="transition-colors hover:bg-slate-50">
+                        <td className={tdClass}>
+                          <div className="flex items-center gap-3">
+                            <Avatar name={m.name} size="md" />
+                            <div className="min-w-0">
+                              <div className="font-medium text-slate-900">{cleanName(m.name)}</div>
+                              <div className="truncate text-sm text-slate-500">{m.email}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className={`${tdClass} text-center font-medium text-slate-900`}>{m.total_tasks}</td>
+                        <td className={`${tdClass} text-center`}>{m.completed_tasks}</td>
+                        <td className={`${tdClass} text-center`}>{m.in_progress_tasks}</td>
+                        <td className={`${tdClass} text-center`}>{m.pending_tasks}</td>
+                        <td className={`${tdClass} w-[220px]`}>
+                          <div className="flex items-center gap-3">
+                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                              <div
+                                className="h-full rounded-full bg-indigo-600"
+                                style={{ width: `${Math.min(100, Math.max(0, m.completion_rate))}%` }}
+                              />
+                            </div>
+                            <span className="w-10 text-right font-medium text-slate-700">{m.completion_rate}%</span>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
@@ -708,3 +542,38 @@ export const ManagerDashboardView: React.FC<ManagerDashboardViewProps> = ({
     </div>
   );
 };
+
+/* ---------- Local helpers ---------- */
+
+const formatDate = (d: string) => {
+  const date = new Date(`${d}T00:00:00`);
+  return isNaN(date.getTime())
+    ? d
+    : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+
+const SuccessAlert: React.FC<{ message: string }> = ({ message }) => (
+  <div className="flex items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-25 p-4 shadow-xs">
+    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+    <p className="text-sm font-medium text-emerald-700">{message}</p>
+  </div>
+);
+
+const IconButton: React.FC<{ label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }> = ({
+  label,
+  onClick,
+  danger,
+  children,
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    title={label}
+    aria-label={label}
+    className={`rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-50 ${
+      danger ? 'hover:text-rose-600' : 'hover:text-slate-600'
+    }`}
+  >
+    {children}
+  </button>
+);

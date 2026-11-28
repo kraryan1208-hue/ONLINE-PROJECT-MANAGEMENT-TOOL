@@ -301,12 +301,29 @@ project-management-tool/
 
 ## 11. How to Run & Verification
 
-### Live Applet (AI Studio Environment)
-The application runs as a full-stack system on port 3000:
+### Web app (React + Node/Express API + MySQL)
+Requirements: Node.js 20+ and Docker Desktop.
+
 ```bash
-npm run dev
+npm install --legacy-peer-deps   # first time only
+npm run db:up                    # start MySQL 8 in Docker (port 3307)
+npm run dev                      # start the app on http://localhost:3000
 ```
-Navigate to the preview URL. All database entities, dynamic progress formulas, session authentication, and interactive Review 1 Viva Lab features are active.
+
+On first start the server creates all tables in the `project_management` database and seeds the demo data
+(passwords are stored as bcrypt hashes). Data is stored in MySQL, so it survives restarts.
+
+| Command | What it does |
+|---|---|
+| `npm run db:up` / `npm run db:down` | Start / stop the MySQL container |
+| `npm run db:reset` | Delete all data (demo data is re-seeded on the next `npm run dev`) |
+| `npm test` | Run the automated API tests against a separate `project_management_test` database |
+
+To use your own MySQL server instead of Docker, copy `.env.example` to `.env` and set `DB_HOST`, `DB_PORT`,
+`DB_USER`, `DB_PASSWORD` and `DB_NAME`.
+
+**Backend code:** `server.ts` (startup) · `server/db.ts` (connection pool, schema, seed data) · `server/app.ts` (REST API)
+· `tests/api.test.ts` (API tests).
 
 ### Compiling Java Maven WAR Archive (Tomcat)
 ```bash

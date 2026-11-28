@@ -110,8 +110,24 @@ CREATE TABLE system_settings (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
+-- ----------------------------------------------------------------------------
+-- Table 7: SESSIONS
+-- Login sessions for the Node/Express API (token stored server-side in MySQL)
+-- ----------------------------------------------------------------------------
+CREATE TABLE sessions (
+    token CHAR(64) PRIMARY KEY,
+    user_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP NOT NULL,
+    CONSTRAINT fk_session_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_session_expires (expires_at)
+) ENGINE=InnoDB;
+
 -- ============================================================================
 -- SEED SAMPLE DATA (For Evaluation & Demo Verification)
+-- NOTE: The Node server (server/db.ts) creates these tables and seeds the same
+-- demo data automatically, storing passwords as bcrypt hashes. The plain-text
+-- passwords below are only used if you load this file by hand.
 -- ============================================================================
 
 -- 1. Insert Initial Users

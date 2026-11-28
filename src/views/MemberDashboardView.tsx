@@ -8,11 +8,17 @@ import {
   CheckCircle2,
   FolderKanban,
   ArrowRight,
-  TrendingUp,
-  ArrowUpRight,
-  Layers,
-  Search,
-} from 'lucide-react';
+} from '../components/icons';
+import {
+  PageHeader,
+  Card,
+  MetricCard,
+  Badge,
+  StatusBadge,
+  PriorityBadge,
+  EmptyState,
+  cleanName,
+} from '../components/ui';
 import { ProgressBar } from '../components/ProgressBar';
 import { ProjectDetailModal } from '../components/ProjectDetailModal';
 import { TaskDetailModal } from '../components/TaskDetailModal';
@@ -56,15 +62,15 @@ export const MemberDashboardView: React.FC<MemberDashboardViewProps> = ({
 
   // Personal chart telemetry data
   const statusData: PieChartItem[] = [
-    { name: 'Completed', value: completedCount, color: '#10B981' },
-    { name: 'In Progress', value: inProgressCount, color: '#6366F1' },
-    { name: 'Pending', value: pendingCount, color: '#F59E0B' },
+    { name: 'Completed', value: completedCount, color: '#17B26A' },
+    { name: 'In Progress', value: inProgressCount, color: '#2E90FA' },
+    { name: 'Pending', value: pendingCount, color: '#F79009' },
   ];
 
   const priorityData: PieChartItem[] = [
-    { name: 'High', value: myTasks.filter((t) => t.priority === 'High').length, color: '#EF4444' },
-    { name: 'Medium', value: myTasks.filter((t) => t.priority === 'Medium').length, color: '#F59E0B' },
-    { name: 'Low', value: myTasks.filter((t) => t.priority === 'Low').length, color: '#64748B' },
+    { name: 'High', value: myTasks.filter((t) => t.priority === 'High').length, color: '#F04438' },
+    { name: 'Medium', value: myTasks.filter((t) => t.priority === 'Medium').length, color: '#F79009' },
+    { name: 'Low', value: myTasks.filter((t) => t.priority === 'Low').length, color: '#667085' },
   ];
 
   const barData: BarGraphItem[] = projects.map((p) => {
@@ -78,120 +84,41 @@ export const MemberDashboardView: React.FC<MemberDashboardViewProps> = ({
     };
   });
 
+  const firstName = cleanName(currentUser.name).split(' ')[0];
+
   return (
-    <div className="space-y-6">
-      {/* Toast Alert */}
-      {successMessage && (
-        <div className="flex items-center gap-2.5 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-medium shadow-2xs">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{successMessage}</span>
-        </div>
-      )}
+    <div className="space-y-8">
+      {successMessage && <SuccessAlert message={successMessage} />}
 
       {/* DASHBOARD OR TASKS SECTION */}
       {(activeSection === 'dashboard' || activeSection === 'tasks') && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Developer Task Board</h2>
-              <p className="text-xs text-slate-500">
-                Welcome back, {currentUser.name}. Update task progress in real time to synchronize metrics.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 bg-white border border-slate-200 shadow-untitledui-xs p-1.5 px-3 rounded-lg text-xs font-semibold text-slate-700">
-              <TrendingUp className="w-4 h-4 text-indigo-600" />
-              <span>Personal Completion Rate: {myCompletionRate}%</span>
-            </div>
+        <div className="space-y-8">
+          <PageHeader
+            title={`Welcome back, ${firstName}`}
+            description="Here's an overview of the tasks assigned to you."
+            actions={
+              <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2 shadow-xs">
+                <span className="text-sm font-medium text-slate-600">Completion</span>
+                <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-full rounded-full bg-indigo-600" style={{ width: `${myCompletionRate}%` }} />
+                </div>
+                <span className="text-sm font-semibold text-slate-900">{myCompletionRate}%</span>
+              </div>
+            }
+          />
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <MetricCard label="Assigned tasks" value={totalAssigned} icon={CheckSquare} hint="Across all projects" />
+            <MetricCard label="Pending" value={pendingCount} icon={AlertCircle} hint="Not started yet" />
+            <MetricCard label="In progress" value={inProgressCount} icon={Clock} hint="Currently being worked on" />
+            <MetricCard
+              label="Completed"
+              value={completedCount}
+              icon={CheckCircle2}
+              hint={`${myCompletionRate}% of your tasks`}
+            />
           </div>
 
-          {/* 4 Professional Metric Cards - Untitled UI Style */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Card 1: Total Assigned */}
-            <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-untitledui-xs hover:border-slate-300 transition-all flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100/70 flex items-center justify-center text-indigo-600">
-                  <CheckSquare className="w-4 h-4" />
-                </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-                  Assigned
-                </span>
-              </div>
-              <div className="mt-3">
-                <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total Deliverables</div>
-                <div className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 mt-0.5">
-                  {totalAssigned}
-                </div>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-100">
-                Active in workspace
-              </div>
-            </div>
-
-            {/* Card 2: Pending Tasks */}
-            <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-untitledui-xs hover:border-slate-300 transition-all flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-100/70 flex items-center justify-center text-amber-600">
-                  <AlertCircle className="w-4 h-4" />
-                </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-100">
-                  To Start
-                </span>
-              </div>
-              <div className="mt-3">
-                <div className="text-[11px] font-medium text-amber-700 uppercase tracking-wider">Pending Tasks</div>
-                <div className="text-2xl lg:text-3xl font-bold tracking-tight text-amber-600 mt-0.5">
-                  {pendingCount}
-                </div>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-100">
-                In backlog queue
-              </div>
-            </div>
-
-            {/* Card 3: In Progress Tasks */}
-            <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-untitledui-xs hover:border-slate-300 transition-all flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-100/70 flex items-center justify-center text-sky-600">
-                  <Clock className="w-4 h-4" />
-                </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-100">
-                  Active
-                </span>
-              </div>
-              <div className="mt-3">
-                <div className="text-[11px] font-medium text-sky-700 uppercase tracking-wider">In Progress</div>
-                <div className="text-2xl lg:text-3xl font-bold tracking-tight text-sky-600 mt-0.5">
-                  {inProgressCount}
-                </div>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-100">
-                Under active development
-              </div>
-            </div>
-
-            {/* Card 4: Completed Tasks */}
-            <div className="p-4 bg-white rounded-xl border border-slate-200/90 shadow-untitledui-xs hover:border-slate-300 transition-all flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100/70 flex items-center justify-center text-emerald-600">
-                  <CheckCircle2 className="w-4 h-4" />
-                </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                  {myCompletionRate}%
-                </span>
-              </div>
-              <div className="mt-3">
-                <div className="text-[11px] font-medium text-emerald-700 uppercase tracking-wider">Completed Tasks</div>
-                <div className="text-2xl lg:text-3xl font-bold tracking-tight text-emerald-600 mt-0.5">
-                  {completedCount}
-                </div>
-              </div>
-              <div className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-100">
-                Delivered &amp; verified
-              </div>
-            </div>
-          </div>
-
-          {/* CHARTS SECTION: PI CHARTS & VELOCITY GRAPH */}
           <DashboardChartsSection
             statusData={statusData}
             priorityData={priorityData}
@@ -201,7 +128,6 @@ export const MemberDashboardView: React.FC<MemberDashboardViewProps> = ({
             completedTasks={completedCount}
           />
 
-          {/* TABLES SECTION: LIVE WORKSPACE DELIVERABLES & TRACKING TABLE */}
           <DashboardDataTable
             tasks={myTasks}
             projects={projects}
@@ -211,181 +137,109 @@ export const MemberDashboardView: React.FC<MemberDashboardViewProps> = ({
             onUpdateTaskStatus={onUpdateStatus}
           />
 
-          {/* Direct Task Cards for Fast Action */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Task Cards &amp; Quick Progress Actions</h3>
-              <span className="text-xs text-slate-500">{myTasks.length} Assigned Deliverables</span>
+          {/* Task cards with quick status changes */}
+          <section className="space-y-4">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">Quick update</h2>
+                <p className="mt-1 text-sm text-slate-600">Change the status of your tasks in one click.</p>
+              </div>
+              <Badge color="gray">{myTasks.length} tasks</Badge>
             </div>
 
             {myTasks.length === 0 ? (
-              <div className="p-8 text-center bg-white rounded-xl border border-slate-200 text-slate-400 text-xs">
-                You have no active assigned tasks at this moment.
-              </div>
+              <Card>
+                <EmptyState
+                  icon={CheckSquare}
+                  title="No tasks assigned"
+                  description="When a project manager assigns you a task, it will appear here."
+                />
+              </Card>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {myTasks.map((task) => {
-                  const isDone = task.status === 'Completed';
-                  const isInProgress = task.status === 'In Progress';
-
-                  return (
-                    <div
-                      key={task.id}
-                      className={`p-5 bg-white rounded-xl border transition-all ${
-                        isDone
-                          ? 'border-emerald-200 bg-emerald-50/20'
-                          : isInProgress
-                          ? 'border-blue-200 bg-blue-50/10 shadow-xs'
-                          : 'border-slate-200 shadow-2xs'
-                      } space-y-4`}
-                    >
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-mono font-bold text-slate-400">
-                              TASK #{task.id}
-                            </span>
-                            <span
-                              className={`text-[11px] font-bold ${
-                                task.priority === 'High'
-                                  ? 'text-rose-600'
-                                  : task.priority === 'Medium'
-                                  ? 'text-amber-600'
-                                  : 'text-slate-500'
-                              }`}
-                            >
-                              Priority: {task.priority}
-                            </span>
-                          </div>
-                          <h4 className="text-sm font-bold text-slate-900 mt-1">{task.title}</h4>
-                        </div>
-
-                        {/* Status Label */}
-                        <span
-                          className={`text-xs font-bold ${
-                            isDone
-                              ? 'text-emerald-700'
-                              : isInProgress
-                              ? 'text-blue-700'
-                              : 'text-amber-700'
-                          }`}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {myTasks.map((task) => (
+                  <Card key={task.id} className="flex flex-col">
+                    <div className="flex-1 p-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedTaskDetail(task)}
+                          className="min-w-0 text-left"
                         >
-                          {task.status}
+                          <h3 className="text-base font-semibold text-slate-900 hover:text-indigo-700">
+                            {task.title}
+                          </h3>
+                        </button>
+                        <StatusBadge status={task.status} className="shrink-0" />
+                      </div>
+                      <p className="mt-2 line-clamp-2 text-sm text-slate-600">{task.description}</p>
+                      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-500">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <FolderKanban className="h-4 w-4 shrink-0 text-slate-400" />
+                          <span className="truncate">{task.project_title}</span>
                         </span>
-                      </div>
-
-                      <p className="text-xs text-slate-600 leading-relaxed">{task.description}</p>
-
-                      <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
-                        <div className="flex items-center gap-1.5">
-                          <FolderKanban className="w-3.5 h-3.5 text-blue-600" />
-                          <span className="font-medium text-slate-800">{task.project_title}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 font-mono">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          <span>Deadline: {task.deadline}</span>
-                        </div>
-                      </div>
-
-                      {/* Interactive Status Changer Buttons */}
-                      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] text-slate-500 font-medium">Update Status:</span>
-                        <div className="flex gap-1.5">
-                          <button
-                            disabled={task.status === 'Pending'}
-                            onClick={() => onUpdateStatus(task.id, 'Pending')}
-                            className={`px-2.5 py-1 text-xs rounded-md font-semibold transition-colors ${
-                              task.status === 'Pending'
-                                ? 'bg-amber-100 text-amber-800 cursor-default'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            }`}
-                          >
-                            Pending
-                          </button>
-                          <button
-                            disabled={task.status === 'In Progress'}
-                            onClick={() => onUpdateStatus(task.id, 'In Progress')}
-                            className={`px-2.5 py-1 text-xs rounded-md font-semibold transition-colors ${
-                              task.status === 'In Progress'
-                                ? 'bg-blue-100 text-blue-800 cursor-default'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            }`}
-                          >
-                            In Progress
-                          </button>
-                          <button
-                            disabled={task.status === 'Completed'}
-                            onClick={() => onUpdateStatus(task.id, 'Completed')}
-                            className={`px-2.5 py-1 text-xs rounded-md font-semibold transition-colors ${
-                              task.status === 'Completed'
-                                ? 'bg-emerald-100 text-emerald-800 cursor-default'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            }`}
-                          >
-                            Completed ✓
-                          </button>
-                        </div>
+                        <span className="flex items-center gap-1.5">
+                          <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
+                          {formatDate(task.deadline)}
+                        </span>
+                        <PriorityBadge priority={task.priority} />
                       </div>
                     </div>
-                  );
-                })}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-3">
+                      <span className="text-sm font-medium text-slate-600">Status</span>
+                      <StatusSegmented
+                        value={task.status}
+                        onChange={(st) => onUpdateStatus(task.id, st)}
+                      />
+                    </div>
+                  </Card>
+                ))}
               </div>
             )}
-          </div>
+          </section>
         </div>
       )}
 
       {/* MY PROJECTS SECTION */}
       {activeSection === 'projects' && (
-        <div className="space-y-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Projects I Am Contributing To</h2>
-            <p className="text-xs text-slate-500">
-              Overview of milestone completion, total tasks, and deadlines.
-            </p>
-          </div>
+        <div className="space-y-8">
+          <PageHeader title="My projects" description="Projects you contribute to, with progress and deadlines." />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {myProjects.map((p) => (
-              <div
-                key={p.id}
-                onClick={() => setSelectedProjectDetail(p)}
-                className="p-5 bg-white hover:bg-blue-50/40 rounded-xl border border-slate-200 hover:border-blue-300 shadow-2xs space-y-4 cursor-pointer transition-all group"
-                title={`Click to view full details of ${p.title}`}
-              >
-                <div className="flex justify-between items-start">
-                  <div>
-                    <span className="text-[11px] font-mono text-slate-400">PROJECT #{p.id}</span>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors mt-0.5">
-                        {p.title}
-                      </h3>
-                      <span className="text-[10px] text-blue-500 font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                        View Details ↗
-                      </span>
-                    </div>
+          {myProjects.length === 0 ? (
+            <Card>
+              <EmptyState icon={FolderKanban} title="No projects yet" description="Projects you are part of will appear here." />
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {myProjects.map((p) => (
+                <Card key={p.id} onClick={() => setSelectedProjectDetail(p)} className="group flex flex-col p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-base font-semibold text-slate-900 group-hover:text-indigo-700">{p.title}</h3>
+                    <StatusBadge status={p.status} className="shrink-0" />
                   </div>
-                  <span className="text-xs font-semibold text-blue-600">{p.status}</span>
-                </div>
-
-                <p className="text-xs text-slate-600 leading-relaxed">{p.description}</p>
-
-                <div className="pt-2 border-t border-slate-100">
-                  <ProgressBar
-                    percentage={p.progress_percentage}
-                    completedTasks={p.completed_tasks}
-                    totalTasks={p.total_tasks}
-                    size="md"
-                  />
-                </div>
-
-                <div className="flex justify-between items-center text-xs text-slate-500 pt-1">
-                  <span>Project Deadline: {p.end_date}</span>
-                  <span className="font-semibold text-slate-700">{p.progress_percentage}% Overall</span>
-                </div>
-              </div>
-            ))}
-          </div>
+                  <p className="mt-2 line-clamp-2 flex-1 text-sm text-slate-600">{p.description}</p>
+                  <div className="mt-5">
+                    <ProgressBar
+                      percentage={p.progress_percentage}
+                      completedTasks={p.completed_tasks}
+                      totalTasks={p.total_tasks}
+                      size="sm"
+                    />
+                  </div>
+                  <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-4 text-sm text-slate-500">
+                    <span className="flex items-center gap-1.5">
+                      <Calendar className="h-4 w-4 text-slate-400" />
+                      Due {formatDate(p.end_date)}
+                    </span>
+                    <span className="flex items-center gap-1 font-semibold text-indigo-700">
+                      View details
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -411,3 +265,48 @@ export const MemberDashboardView: React.FC<MemberDashboardViewProps> = ({
     </div>
   );
 };
+
+/* ---------- Local helpers ---------- */
+
+type TaskStatusValue = 'Pending' | 'In Progress' | 'Completed';
+
+const formatDate = (d: string) => {
+  const date = new Date(`${d}T00:00:00`);
+  return isNaN(date.getTime())
+    ? d
+    : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+
+const SuccessAlert: React.FC<{ message: string }> = ({ message }) => (
+  <div className="flex items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-25 p-4 shadow-xs">
+    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+    <p className="text-sm font-medium text-emerald-700">{message}</p>
+  </div>
+);
+
+/** Untitled UI button group for switching a task's status. */
+const StatusSegmented: React.FC<{ value: string; onChange: (s: TaskStatusValue) => void }> = ({ value, onChange }) => (
+  <div className="inline-flex overflow-hidden rounded-lg border border-slate-300 shadow-xs" role="group" aria-label="Task status">
+    {(['Pending', 'In Progress', 'Completed'] as TaskStatusValue[]).map((st, i) => {
+      const active = value === st;
+      return (
+        <button
+          key={st}
+          type="button"
+          disabled={active}
+          aria-pressed={active}
+          onClick={() => onChange(st)}
+          className={`px-3 py-1.5 text-sm font-semibold transition-colors ${i > 0 ? 'border-l border-slate-300' : ''} ${
+            active ? 'cursor-default bg-slate-50 text-slate-800' : 'bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-800'
+          }`}
+        >
+          {active && <span className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${dotFor(st)}`} />}
+          {st}
+        </button>
+      );
+    })}
+  </div>
+);
+
+const dotFor = (st: string) =>
+  st === 'Completed' ? 'bg-emerald-500' : st === 'In Progress' ? 'bg-blue-500' : 'bg-amber-500';

@@ -1,6 +1,166 @@
 import React, { useState, useEffect } from 'react';
 import { User, Project, Task, UserRole, ProjectStatus, TaskPriority, TaskStatus } from '../types';
-import { X, AlertCircle, Eye, EyeOff, Lock } from 'lucide-react';
+import { X, AlertCircle, ChevronDown, Eye, EyeOff, Users, FolderKanban, CheckSquare, Trash2 } from './icons';
+import { Button, Field, inputClass, cleanName } from './ui';
+
+/* ==========================================================================
+   MODAL SHELL (Untitled UI modal pattern) — shared by every modal in the app
+   ========================================================================== */
+
+type IconTone = 'brand' | 'error' | 'gray';
+
+const featuredIconTone: Record<IconTone, string> = {
+  brand: 'bg-indigo-100 text-indigo-600 ring-indigo-50',
+  error: 'bg-rose-100 text-rose-600 ring-rose-50',
+  gray: 'bg-slate-100 text-slate-600 ring-slate-50',
+};
+
+export const FeaturedIcon: React.FC<{ icon: React.FC<{ className?: string }>; tone?: IconTone }> = ({
+  icon: Icon,
+  tone = 'brand',
+}) => (
+  <span
+    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ring-8 ${featuredIconTone[tone]}`}
+  >
+    <Icon className="h-6 w-6" />
+  </span>
+);
+
+const sizeClass = {
+  sm: 'sm:max-w-[400px]',
+  md: 'sm:max-w-lg',
+  lg: 'sm:max-w-2xl',
+};
+
+interface ModalShellProps {
+  onClose: () => void;
+  icon?: React.FC<{ className?: string }>;
+  iconTone?: IconTone;
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  /** content placed next to the title, e.g. badges */
+  meta?: React.ReactNode;
+  size?: keyof typeof sizeClass;
+  children: React.ReactNode;
+}
+
+/** Overlay + panel + header. Closes on Escape and on overlay click. */
+export const ModalShell: React.FC<ModalShellProps> = ({
+  onClose,
+  icon,
+  iconTone = 'brand',
+  title,
+  description,
+  meta,
+  size = 'md',
+  children,
+}) => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70 p-4 backdrop-blur-sm sm:items-center sm:p-8"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className={`relative flex max-h-[85vh] w-full flex-col overflow-hidden rounded-xl bg-white shadow-xl ${sizeClass[size]}`}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute top-3 right-3 z-10 rounded-lg p-2.5 text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-500"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        <div className="shrink-0 px-4 pt-5 sm:px-6 sm:pt-6">
+          {icon && (
+            <div className="mb-4 pl-2 pt-2">
+              <FeaturedIcon icon={icon} tone={iconTone} />
+            </div>
+          )}
+          <div className="pr-10">
+            <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+            {meta && <div className="mt-2 flex flex-wrap items-center gap-2">{meta}</div>}
+            {description && <p className="mt-1 text-sm text-slate-600">{description}</p>}
+          </div>
+        </div>
+
+        {children}
+      </div>
+    </div>
+  );
+};
+
+/** Scrollable modal body. */
+export const ModalBody: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
+  <div className={`min-h-0 flex-1 overflow-y-auto px-4 pt-5 sm:px-6 ${className ?? ''}`}>{children}</div>
+);
+
+/** Modal footer with actions. `bordered` adds a divider (for long, scrolling bodies). */
+export const ModalFooter: React.FC<{ children: React.ReactNode; bordered?: boolean; spacious?: boolean }> = ({
+  children,
+  bordered = false,
+  spacious = false,
+}) => (
+  <div
+    className={`shrink-0 px-4 sm:px-6 ${
+      bordered ? 'mt-6 border-t border-slate-200 py-4' : `${spacious ? 'pt-8' : 'pt-6'} pb-4 sm:pb-6`
+    }`}
+  >
+    {children}
+  </div>
+);
+
+const ErrorAlert: React.FC<{ message: string }> = ({ message }) => (
+  <div className="flex items-start gap-3 rounded-lg border border-rose-300 bg-rose-25 p-3 text-sm text-rose-700">
+    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+    <span>{message}</span>
+  </div>
+);
+
+const selectClass = `${inputClass} appearance-none pr-10`;
+
+/** Native select with an Untitled-style chevron. */
+const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = ({ children, className, ...rest }) => (
+  <div className="relative">
+    <select {...rest} className={className ?? selectClass}>
+      {children}
+    </select>
+    <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 h-5 w-5 -translate-y-1/2 text-slate-400" />
+  </div>
+);
+
+const FormActions: React.FC<{ onCancel: () => void; loading: boolean; submitLabel: string }> = ({
+  onCancel,
+  loading,
+  submitLabel,
+}) => (
+  <div className="grid grid-cols-2 gap-3">
+    <Button variant="secondary" size="md" onClick={onCancel} className="w-full">
+      Cancel
+    </Button>
+    <Button variant="primary" size="md" type="submit" disabled={loading} className="w-full">
+      {loading ? 'Saving…' : submitLabel}
+    </Button>
+  </div>
+);
 
 /* ==========================================================================
    USER MODAL (Add / Edit)
@@ -42,7 +202,7 @@ export const UserModal: React.FC<UserModalProps> = ({ isOpen, onClose, onSave, i
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) {
-      setError('Name and Email are required.');
+      setError('Name and email are required.');
       return;
     }
     if (!initialUser && !password.trim()) {
@@ -68,106 +228,76 @@ export const UserModal: React.FC<UserModalProps> = ({ isOpen, onClose, onSave, i
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden border border-slate-200">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-          <h3 className="font-bold text-slate-900 text-sm">
-            {initialUser ? 'Edit User Record' : 'Add New User'}
-          </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <ModalShell
+      onClose={onClose}
+      icon={Users}
+      title={initialUser ? 'Edit user' : 'Add user'}
+      description={
+        initialUser ? 'Update this person’s details and role.' : 'Create an account and choose what they can access.'
+      }
+    >
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <ModalBody className="space-y-4">
+          {error && <ErrorAlert message={error} />}
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {error && (
-            <div className="flex items-center gap-2 p-3 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+          <Field label="Full name">
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Vikram Singh"
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className={inputClass}
               required
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+          <Field label="Email">
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className={inputClass}
               required
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              {initialUser ? 'Change Password (Leave blank to retain)' : 'Password'}
-            </label>
+          <Field label="Password" hint={initialUser ? 'Leave blank to keep the current password.' : undefined}>
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={initialUser ? '••••••••' : 'Enter user password'}
-                className="w-full px-3 pr-10 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder={initialUser ? '••••••••' : 'Enter a password'}
+                className={`${inputClass} pr-11`}
                 required={!initialUser}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer transition-colors"
-                title={showPassword ? 'Hide password' : 'View password'}
-                aria-label={showPassword ? 'Hide password' : 'View password'}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition-colors hover:text-slate-600"
+                title={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-          </div>
+          </Field>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Role & Permissions</label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as UserRole)}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
-            >
-              <option value="TEAM_MEMBER">Team Member (View tasks, update task status)</option>
-              <option value="PROJECT_MANAGER">Project Manager (Manage projects, assign tasks)</option>
-              <option value="ADMIN">Administrator (Full system & user control)</option>
-            </select>
-          </div>
+          <Field label="Role">
+            <Select value={role} onChange={(e) => setRole(e.target.value as UserRole)} className={selectClass}>
+              <option value="TEAM_MEMBER">Team member — view and update tasks</option>
+              <option value="PROJECT_MANAGER">Project manager — manage projects, assign tasks</option>
+              <option value="ADMIN">Administrator — full user and system control</option>
+            </Select>
+          </Field>
+        </ModalBody>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 border border-slate-200 rounded-lg shadow-untitledui-xs transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-untitledui-xs disabled:opacity-50"
-            >
-              {loading ? 'Saving...' : initialUser ? 'Update User' : 'Create User'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <ModalFooter>
+          <FormActions onCancel={onClose} loading={loading} submitLabel={initialUser ? 'Save changes' : 'Add user'} />
+        </ModalFooter>
+      </form>
+    </ModalShell>
   );
 };
 
@@ -234,7 +364,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !description.trim() || !startDate || !endDate) {
-      setError('All project fields are required.');
+      setError('Please fill in every field.');
       return;
     }
 
@@ -258,124 +388,100 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden border border-slate-200">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-          <h3 className="font-bold text-slate-900 text-sm">
-            {initialProject ? 'Edit Project' : 'Create New Project'}
-          </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <ModalShell
+      onClose={onClose}
+      icon={FolderKanban}
+      title={initialProject ? 'Edit project' : 'Create project'}
+      description={initialProject ? 'Update the project details and timeline.' : 'Set up a new project and its timeline.'}
+    >
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <ModalBody className="space-y-4">
+          {error && <ErrorAlert message={error} />}
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {error && (
-            <div className="flex items-center gap-2 p-3 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Project Title</label>
+          <Field label="Project name">
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Smart Campus Navigation App"
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className={inputClass}
               required
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Project Description</label>
+          <Field label="Description">
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Provide problem statement, objectives, and scope..."
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="What is this project about? Goals and scope…"
+              className={`${inputClass} resize-none`}
               required
             />
-          </div>
+          </Field>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Start Date</label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Start date">
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className={inputClass}
                 required
               />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Target End Date</label>
+            </Field>
+            <Field label="End date">
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className={inputClass}
                 required
               />
-            </div>
+            </Field>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Status</label>
-              <select
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Status">
+              <Select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                className={selectClass}
               >
                 <option value="Planning">Planning</option>
-                <option value="In Progress">In Progress</option>
+                <option value="In Progress">In progress</option>
                 <option value="Completed">Completed</option>
-                <option value="On Hold">On Hold</option>
-              </select>
-            </div>
+                <option value="On Hold">On hold</option>
+              </Select>
+            </Field>
 
             {isAdmin && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Project Manager</label>
-                <select
+              <Field label="Project manager">
+                <Select
                   value={managerId}
                   onChange={(e) => setManagerId(parseInt(e.target.value, 10))}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                  className={selectClass}
                 >
                   {managers.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.name}
+                      {cleanName(m.name)}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
             )}
           </div>
+        </ModalBody>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 border border-slate-200 rounded-lg shadow-untitledui-xs transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-untitledui-xs disabled:opacity-50"
-            >
-              {loading ? 'Saving...' : initialProject ? 'Update Project' : 'Create Project'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <ModalFooter>
+          <FormActions
+            onCancel={onClose}
+            loading={loading}
+            submitLabel={initialProject ? 'Save changes' : 'Create project'}
+          />
+        </ModalFooter>
+      </form>
+    </ModalShell>
   );
 };
 
@@ -448,7 +554,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !description.trim() || !projectId || !deadline) {
-      setError('Title, description, project, and deadline are required.');
+      setError('Title, description, project and due date are required.');
       return;
     }
 
@@ -473,56 +579,44 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden border border-slate-200">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-          <h3 className="font-bold text-slate-900 text-sm">
-            {initialTask ? 'Edit Task' : 'Create & Assign Task'}
-          </h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <ModalShell
+      onClose={onClose}
+      icon={CheckSquare}
+      title={initialTask ? 'Edit task' : 'Create task'}
+      description={initialTask ? 'Update the task details and assignment.' : 'Add a task to a project and assign it to a team member.'}
+    >
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <ModalBody className="space-y-4">
+          {error && <ErrorAlert message={error} />}
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {error && (
-            <div className="flex items-center gap-2 p-3 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Task Title</label>
+          <Field label="Title">
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Implement Session Filter and RBAC"
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="e.g. Implement session filter"
+              className={inputClass}
               required
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Task Description</label>
+          <Field label="Description">
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Outline steps, acceptance criteria, and technical details..."
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Steps, acceptance criteria and details…"
+              className={`${inputClass} resize-none`}
               required
             />
-          </div>
+          </Field>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Target Project</label>
-              <select
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Project">
+              <Select
                 value={projectId}
                 onChange={(e) => setProjectId(parseInt(e.target.value, 10))}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                className={selectClass}
                 required
               >
                 {projects.map((p) => (
@@ -530,84 +624,67 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                     {p.title}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Assigned Team Member</label>
-              <select
+            <Field label="Assignee">
+              <Select
                 value={assignedTo}
                 onChange={(e) => setAssignedTo(parseInt(e.target.value, 10))}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                className={selectClass}
               >
-                <option value={0}>-- Unassigned --</option>
+                <option value={0}>Unassigned</option>
                 {teamMembers.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.name} ({m.email})
+                    {cleanName(m.name)}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Priority</label>
-              <select
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Field label="Priority">
+              <Select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                className={selectClass}
               >
                 <option value="Low">Low</option>
                 <option value="Medium">Medium</option>
                 <option value="High">High</option>
-              </select>
-            </div>
+              </Select>
+            </Field>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Deadline Date</label>
+            <Field label="Due date">
               <input
                 type="date"
                 value={deadline}
                 onChange={(e) => setDeadline(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className={inputClass}
                 required
               />
-            </div>
+            </Field>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Status</label>
-              <select
+            <Field label="Status">
+              <Select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as TaskStatus)}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                className={selectClass}
               >
                 <option value="Pending">Pending</option>
-                <option value="In Progress">In Progress</option>
+                <option value="In Progress">In progress</option>
                 <option value="Completed">Completed</option>
-              </select>
-            </div>
+              </Select>
+            </Field>
           </div>
+        </ModalBody>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 border border-slate-200 rounded-lg shadow-untitledui-xs transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-untitledui-xs disabled:opacity-50"
-            >
-              {loading ? 'Saving...' : initialTask ? 'Update Task' : 'Create Task'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <ModalFooter>
+          <FormActions onCancel={onClose} loading={loading} submitLabel={initialTask ? 'Save changes' : 'Create task'} />
+        </ModalFooter>
+      </form>
+    </ModalShell>
   );
 };
 
@@ -645,33 +722,17 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-sm overflow-hidden border border-slate-200">
-        <div className="p-6">
-          <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
-            <AlertCircle className="w-5 h-5" />
-          </div>
-          <h4 className="font-bold text-slate-900 text-sm mb-1">{title}</h4>
-          <p className="text-xs text-slate-500 leading-relaxed mb-6">{message}</p>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirm}
-              disabled={loading}
-              className="px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors shadow-xs disabled:opacity-50"
-            >
-              {loading ? 'Deleting...' : 'Confirm Delete'}
-            </button>
-          </div>
+    <ModalShell onClose={onClose} icon={Trash2} iconTone="error" size="sm" title={title} description={message}>
+      <ModalFooter spacious>
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="secondary" onClick={onClose} className="w-full">
+            Cancel
+          </Button>
+          <Button variant="destructive" onClick={handleConfirm} disabled={loading} className="w-full">
+            {loading ? 'Deleting…' : 'Delete'}
+          </Button>
         </div>
-      </div>
-    </div>
+      </ModalFooter>
+    </ModalShell>
   );
 };

@@ -30,7 +30,7 @@ import {
   AlertCircle,
   Search,
   Plus,
-} from 'lucide-react';
+} from '../components/icons';
 import pptxgen from 'pptxgenjs';
 
 interface SlideData {
