@@ -9,8 +9,8 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import { createPool, dbConfigFromEnv, waitForDatabase, migrate, seedIfEmpty } from './server/db';
-import { createApp, purgeExpiredSessions } from './server/app';
+import { createPool, dbConfigFromEnv, waitForDatabase, migrate, seedIfEmpty } from './server/db.js';
+import { createApp, purgeExpiredSessions } from './server/app.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 
