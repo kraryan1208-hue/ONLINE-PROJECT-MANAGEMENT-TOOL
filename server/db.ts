@@ -6,6 +6,7 @@
  */
 import mysql, { Pool, PoolOptions, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
+import fs from 'fs';
 
 export type Db = Pool;
 
@@ -51,7 +52,11 @@ export function dbConfigFromEnv(overrides: Partial<DbConfig> = {}): DbConfig {
     password: fromUrl.password ?? env.DB_PASSWORD ?? 'opmt_password',
     database: env.DB_NAME || fromUrl.database || 'project_management',
     ssl: env.DB_SSL !== undefined ? truthy(env.DB_SSL) : fromUrl.ssl ?? false,
-    sslCa: env.DB_SSL_CA ? env.DB_SSL_CA.replace(/\\n/g, '\n') : undefined,
+    sslCa: env.DB_SSL_CA
+      ? env.DB_SSL_CA.replace(/\\n/g, '\n')
+      : env.DB_SSL_CA_FILE
+      ? fs.readFileSync(env.DB_SSL_CA_FILE, 'utf8')
+      : undefined,
     connectionLimit: Number(env.DB_CONNECTION_LIMIT) || undefined,
     ...overrides,
   };
@@ -73,6 +78,29 @@ export function createPool(config: DbConfig): Db {
     charset: 'utf8mb4',
   };
   return mysql.createPool(options);
+}
+
+/**
+ * Creates the database if it doesn't exist yet (e.g. a fresh local MySQL / Workbench install).
+ * Silently skipped when the user isn't allowed to create databases (typical on cloud providers).
+ */
+export async function ensureDatabase(config: DbConfig): Promise<void> {
+  if (!/^[A-Za-z0-9_]+$/.test(config.database)) return;
+  const { ssl, sslCa, connectionLimit, database, ...conn } = config;
+  let connection: mysql.Connection | undefined;
+  try {
+    connection = await mysql.createConnection({
+      ...conn,
+      ssl: ssl ? { minVersion: 'TLSv1.2', rejectUnauthorized: true, ...(sslCa ? { ca: sslCa } : {}) } : undefined,
+    });
+    await connection.query(
+      `CREATE DATABASE IF NOT EXISTS \`${database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+  } catch {
+    // Not fatal: the database may already exist, or the server may be starting; the pool reports real errors.
+  } finally {
+    await connection?.end().catch(() => {});
+  }
 }
 
 /** Wait until MySQL accepts connections (e.g. while the Docker container is still starting). */

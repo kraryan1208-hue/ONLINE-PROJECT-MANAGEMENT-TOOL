@@ -4,6 +4,13 @@ Vercel hosts the React app as static files and runs the API (`api/index.ts`) as 
 Vercel does **not** include a MySQL database, so you need a MySQL database that is reachable from the internet.
 The database you run in Docker on your own computer cannot be used by Vercel.
 
+## Quick start: demo mode (no database)
+
+If you deploy **without** any database variables, the site runs in **demo mode**: the API uses built-in demo
+data in memory, so you can log in straight away with the demo accounts below. Changes are for testing only
+and reset when Vercel restarts the function. Add the database variables below whenever you want data to be
+saved permanently. You can also force demo mode with `DEMO_MODE=true`.
+
 ## 1. Create a cloud MySQL database
 
 Pick one (both have free plans):

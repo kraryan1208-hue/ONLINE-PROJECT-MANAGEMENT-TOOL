@@ -2,16 +2,23 @@
  * Vercel serverless entry point for the REST API.
  * vercel.json rewrites every /api/* request here; the React app is served as static files from dist/.
  *
- * Required Vercel environment variables: DATABASE_URL (or DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME)
- * and DB_SSL=true for cloud MySQL. See DEPLOY.md.
+ * - With DATABASE_URL (or DB_HOST) set: real MySQL backend (server/app.ts).
+ * - Without a database, or with DEMO_MODE=true: demo mode with built-in demo data (server/demoApp.ts),
+ *   so the demo logins work immediately after deploying.
  */
 import type { IncomingMessage, ServerResponse } from 'http';
 import { createPool, dbConfigFromEnv, migrate, seedIfEmpty } from '../server/db.js';
 import { createApp } from '../server/app.js';
+import { createDemoApp } from '../server/demoApp.js';
 
-let ready: Promise<ReturnType<typeof createApp>> | null = null;
+type Handler = (req: any, res: any) => void;
 
-function init() {
+const useDemo = process.env.DEMO_MODE === 'true' || !(process.env.DATABASE_URL || process.env.DB_HOST);
+
+let ready: Promise<Handler> | null = null;
+
+function init(): Promise<Handler> {
+  if (useDemo) return Promise.resolve(createDemoApp());
   // A small pool per function instance keeps cloud MySQL connection limits safe
   const db = createPool({ connectionLimit: 3, ...dbConfigFromEnv() });
   return (async () => {
@@ -25,7 +32,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   try {
     if (!ready) ready = init();
     const app = await ready;
-    app(req as any, res as any);
+    app(req, res);
   } catch (err: any) {
     ready = null; // retry the database connection on the next request
     console.error('[api] Startup failed:', err);
